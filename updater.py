@@ -47,7 +47,8 @@ def _release_notes(changelog: str, version: str) -> list[str]:
     m = re.search(rf"^## \[{re.escape(version)}\].*?$(.*?)(?=^## \[|\Z)", changelog, re.M | re.S)
     if not m:
         return []
-    return [ln.strip()[2:].strip() for ln in m.group(1).splitlines() if ln.strip().startswith("- ")][:6]
+    notes = [ln.strip()[2:].strip() for ln in m.group(1).splitlines() if ln.strip().startswith("- ")][:6]
+    return [re.sub(r"[*`_]{1,2}", "", n) for n in notes]  # sin marcas de Markdown
 
 
 def check_for_update() -> dict[str, Any]:
