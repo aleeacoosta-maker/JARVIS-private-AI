@@ -3,10 +3,10 @@
 Instalador de J.A.R.V.I.S. en un solo comando (solo usa la biblioteca estándar de Python).
 
   macOS / Linux:
-    curl -fsSL https://raw.githubusercontent.com/alejandroacostaortega1-maker/mac-private-ai/HEAD/instalar_jarvis.py | python3 -
+    curl -fsSL https://raw.githubusercontent.com/alejandroacostaortega1-maker/JARVIS-private-AI/HEAD/instalar_jarvis.py | python3 -
 
   Windows (PowerShell o CMD):
-    python -c "import urllib.request as u;exec(u.urlopen('https://raw.githubusercontent.com/alejandroacostaortega1-maker/mac-private-ai/HEAD/instalar_jarvis.py').read())"
+    python -c "import urllib.request as u;exec(u.urlopen('https://raw.githubusercontent.com/alejandroacostaortega1-maker/JARVIS-private-AI/HEAD/instalar_jarvis.py').read())"
 
   O descargándolo antes:
     python3 instalar_jarvis.py [--dir CARPETA] [--url ZIP] [--no-model] [--no-deps] [--no-launcher]
@@ -36,7 +36,7 @@ from pathlib import Path
 # ---------------------------------------------------------------------------
 # Cambia esto por tu repositorio antes de publicar (usuario/repositorio).
 # ---------------------------------------------------------------------------
-REPO = os.environ.get("JARVIS_REPO", "alejandroacostaortega1-maker/mac-private-ai")
+REPO = os.environ.get("JARVIS_REPO", "alejandroacostaortega1-maker/JARVIS-private-AI")
 BRANCH = os.environ.get("JARVIS_BRANCH", "HEAD")  # HEAD = rama principal del repositorio
 DEFAULT_URL = f"https://github.com/{REPO}/archive/{BRANCH}.zip"
 MODEL = os.environ.get("JARVIS_OLLAMA_MODEL", "qwen2.5:3b")

@@ -2,6 +2,11 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [versionado semántico](https://semver.org/lang/es/).
 
+## [3.1.1] — 2026-12-09
+
+### Cambiado
+- El repositorio ahora se llama **JARVIS-private-AI**: enlaces, instalador y actualizador apuntan al nombre nuevo.
+
 ## [3.1.0] — 2026-12-09
 
 ### Añadido

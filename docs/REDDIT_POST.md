@@ -27,12 +27,12 @@
 **Instalación en un comando** (te crea `JARVIS.app` en Mac o un acceso directo en Windows/Linux):
 
 ```
-curl -fsSL https://raw.githubusercontent.com/alejandroacostaortega1-maker/mac-private-ai/HEAD/instalar_jarvis.py | python3 -
+curl -fsSL https://raw.githubusercontent.com/alejandroacostaortega1-maker/JARVIS-private-AI/HEAD/instalar_jarvis.py | python3 -
 ```
 
-En Windows: `python -c "import urllib.request as u;exec(u.urlopen('https://raw.githubusercontent.com/alejandroacostaortega1-maker/mac-private-ai/HEAD/instalar_jarvis.py').read())"`
+En Windows: `python -c "import urllib.request as u;exec(u.urlopen('https://raw.githubusercontent.com/alejandroacostaortega1-maker/JARVIS-private-AI/HEAD/instalar_jarvis.py').read())"`
 
-👉 **Código:** https://github.com/alejandroacostaortega1-maker/mac-private-ai
+👉 **Código:** https://github.com/alejandroacostaortega1-maker/JARVIS-private-AI
 
 Está todo en español y es mi primer proyecto «serio» de este tamaño, así que cualquier crítica es bienvenida: rendimiento de Whisper en CPU, ideas de comandos, integraciones… ¿Qué le añadiríais?
 
@@ -46,4 +46,4 @@ Está todo en español y es mi primer proyecto «serio» de este tamaño, así q
 
 Wake word → continuous conversation with a 10 s silence timeout, VAD + anti-echo, faster-whisper STT, Ollama (qwen2.5:3b) with a sliding window + rolling-summary memory that keeps ~2-hour chats coherent without blowing the context, Edge TTS / Piper voices (plus a numpy "robot" DSP voice), Moodle and IMAP/SMTP integration with secrets stored in the OS keychain. pywebview HUD. One-command installers for macOS/Linux/Windows.
 
-Repo: https://github.com/alejandroacostaortega1-maker/mac-private-ai · install: `curl -fsSL https://raw.githubusercontent.com/alejandroacostaortega1-maker/mac-private-ai/HEAD/instalar_jarvis.py | python3 -` — feedback very welcome, especially on CPU Whisper latency.
+Repo: https://github.com/alejandroacostaortega1-maker/JARVIS-private-AI · install: `curl -fsSL https://raw.githubusercontent.com/alejandroacostaortega1-maker/JARVIS-private-AI/HEAD/instalar_jarvis.py | python3 -` — feedback very welcome, especially on CPU Whisper latency.

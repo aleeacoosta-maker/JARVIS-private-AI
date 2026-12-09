@@ -4,7 +4,7 @@
 
 ## Preparar el entorno
 ```bash
-git clone https://github.com/alejandroacostaortega1-maker/mac-private-ai.git && cd mac-private-ai
+git clone https://github.com/alejandroacostaortega1-maker/JARVIS-private-AI.git && cd JARVIS-private-AI
 bash install.sh --no-model        # Windows: powershell -ExecutionPolicy Bypass -File install.ps1 -NoModel
 source .venv/bin/activate
 ```
@@ -25,6 +25,6 @@ source .venv/bin/activate
 - Los errores que ve el usuario deben decir **qué** ha fallado y **cómo** arreglarlo.
 
 ## Informar de errores
-Usa las [plantillas de incidencias](https://github.com/alejandroacostaortega1-maker/mac-private-ai/issues/new/choose) e incluye tu sistema operativo, la versión de Python y las últimas líneas del registro. Quita antes cualquier dato personal.
+Usa las [plantillas de incidencias](https://github.com/alejandroacostaortega1-maker/JARVIS-private-AI/issues/new/choose) e incluye tu sistema operativo, la versión de Python y las últimas líneas del registro. Quita antes cualquier dato personal.
 
 Al participar aceptas el [código de conducta](CODE_OF_CONDUCT.md).
