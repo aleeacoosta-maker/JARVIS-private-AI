@@ -1,0 +1,65 @@
+/* Cuentas: Moodle, correo y teléfono */
+.acc-card { width: 860px; max-height: 92vh; }
+.acc-card label { font-size: var(--fs-sm); color: var(--sub); }
+.acc-pass { position: relative; display: flex; align-items: center; width: 100%; }
+.acc-pass input { width: 100%; padding-right: 40px !important; }
+.acc-eye {
+  position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
+  width: 30px; height: 26px; display: grid; place-items: center;
+  background: transparent; border: 0; border-radius: var(--radius-ctrl);
+  color: var(--sub); cursor: pointer; padding: 0;
+}
+.acc-eye:hover { color: var(--text-strong); background: var(--accent-soft); }
+.acc-eye:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.acc-eye svg { width: 18px; height: 18px; }
+.acc-err { min-height: 0; font-size: var(--fs-xs); color: var(--err); line-height: 1.35; }
+.acc-err:empty { display: none; }
+input[aria-invalid="true"], select[aria-invalid="true"] { border-color: var(--err) !important; box-shadow: 0 0 0 1px var(--err); }
+.acc-status { font-size: var(--fs-xs); color: var(--sub); line-height: 1.45; }
+.acc-status:empty { display: none; }
+.acc-status.ok { color: var(--ok); }
+.acc-status.err { color: var(--err); }
+.acc-status.busy { color: var(--accent-text); }
+.acc-status.busy::before {
+  content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 6px; vertical-align: -1px;
+  border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: acc-spin 0.8s linear infinite;
+}
+@keyframes acc-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .acc-status.busy::before { animation: none; } }
+.acc-badge {
+  font-size: 10px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase;
+  padding: 2px 9px; border-radius: var(--radius-badge); border: var(--border-w) solid var(--line-hi); color: var(--sub);
+}
+.acc-badge.ok { border-color: var(--ok); color: var(--ok); }
+.acc-badge.warn { border-color: var(--warn, #f59e0b); color: var(--warn, #f59e0b); }
+.acc-note { font-size: var(--fs-xs); color: var(--warn, #f59e0b); line-height: 1.45; }
+.acc-note:empty { display: none; }
+.acc-adv summary { cursor: pointer; font-size: var(--fs-xs); color: var(--sub); font-weight: 700; margin-bottom: 6px; }
+.acc-list { display: flex; flex-direction: column; gap: 5px; max-height: 240px; overflow-y: auto; }
+.acc-item {
+  display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center;
+  background: var(--bg-input); border: var(--border-w) solid var(--line); border-radius: var(--radius-ctrl); padding: 7px 10px;
+}
+.acc-item b { color: var(--text-strong); font-size: var(--fs-sm); }
+.acc-item span { color: var(--dim); font-size: var(--fs-xs); }
+.acc-item p { grid-column: 1 / -1; margin: 2px 0 0; font-size: var(--fs-xs); color: var(--text); white-space: pre-wrap; max-height: 4.5em; overflow: hidden; }
+.acc-due { font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: var(--radius-badge); border: var(--border-w) solid var(--line-hi); color: var(--sub); white-space: nowrap; }
+.acc-due.late { border-color: var(--err); color: var(--err); }
+.acc-due.soon { border-color: var(--warn, #f59e0b); color: var(--warn, #f59e0b); }
+.acc-empty { color: var(--dim); font-size: var(--fs-sm); padding: 8px 2px; }
+.acc-item a { color: var(--accent-text); font-size: var(--fs-xs); cursor: pointer; text-decoration: underline; }
+
+/* Indicador de estado de voz */
+.voice-state {
+  display: inline-flex; align-items: center; gap: 7px; padding: 3px 11px;
+  border-radius: 999px; border: var(--border-w) solid var(--line-hi);
+  font-size: var(--fs-xs); font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--sub);
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+.voice-state i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.voice-state[data-state="listening"] { color: var(--ok); border-color: var(--ok); }
+.voice-state[data-state="processing"] { color: var(--warn, #f59e0b); border-color: var(--warn, #f59e0b); }
+.voice-state[data-state="speaking"] { color: var(--accent-text); border-color: var(--accent); }
+.voice-state[data-state="listening"] i, .voice-state[data-state="speaking"] i { animation: vs-pulse 1s ease-in-out infinite; }
+@keyframes vs-pulse { 50% { opacity: 0.25; } }
+@media (prefers-reduced-motion: reduce) { .voice-state i { animation: none !important; } }

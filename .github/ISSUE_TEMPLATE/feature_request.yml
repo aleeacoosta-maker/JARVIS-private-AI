@@ -1,0 +1,19 @@
+name: 💡 Proponer una mejora
+description: Una idea para JARVIS
+labels: [mejora]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: ¿Qué te gustaría que hiciera JARVIS?
+    validations:
+      required: true
+  - type: textarea
+    id: porque
+    attributes:
+      label: ¿Para qué lo usarías?
+  - type: textarea
+    id: ejemplo
+    attributes:
+      label: Ejemplo de orden de voz
+      placeholder: "«Hey Jarvis, …»"

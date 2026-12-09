@@ -1,0 +1,2908 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>J.A.R.V.I.S. COMMAND CENTER</title>
+<link rel="stylesheet" href="theme_customizer.css">
+<link rel="stylesheet" href="settings_panel.css">
+<link rel="stylesheet" href="accounts_panel.css">
+<script src="theme_customizer.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: radial-gradient(circle at 50% 45%, var(--bg-grad-center) 0%, var(--bg0) 78%);
+    color: var(--text);
+    font-family: var(--font-ui);
+    font-size: var(--fs-base);
+    user-select: none;
+    filter: brightness(var(--hud-brightness));
+    transition: background 0.2s ease, color 0.15s ease;
+  }
+
+  body::before {
+    content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background-image:
+      linear-gradient(var(--grid-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
+
+  #boot-overlay {
+    position: fixed; inset: 0; z-index: 950;
+    background: radial-gradient(circle at center, var(--bg-grad-center) 0%, var(--bg0) 85%);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+    transition: opacity 0.4s ease;
+  }
+  #boot-overlay.hidden { opacity: 0; pointer-events: none; }
+  .boot-title { font-size: calc(var(--fs-base) * 2); font-weight: 900; letter-spacing: 7px; color: var(--accent-text); }
+  .boot-box {
+    width: 440px; background: var(--panel); border: var(--border-w) solid var(--line-hi);
+    border-radius: var(--radius-modal); padding: 16px; display: flex; flex-direction: column; gap: 8px;
+    box-shadow: var(--surface-shadow); backdrop-filter: var(--surface-backdrop);
+  }
+  .boot-row { display: flex; justify-content: space-between; color: var(--dim); font-size: var(--fs-md); gap: 10px; }
+  .boot-row.ok { color: var(--ok); }
+  .boot-row.warn { color: var(--warn); }
+  .boot-row.error { color: var(--err); }
+  .boot-row.loading { color: var(--accent-text); }
+
+  .shell {
+    position: relative; z-index: 1;
+    display: grid;
+    grid-template-rows: 48px 1fr 44px;
+    height: 100vh; padding: var(--pad-shell); gap: var(--gap-grid);
+  }
+
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--panel); border: var(--border-w) solid var(--line);
+    border-radius: var(--radius-card); padding: 0 14px;
+    box-shadow: var(--surface-shadow); backdrop-filter: var(--surface-backdrop);
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-shield {
+    width: 32px; height: 32px; border-radius: var(--radius-ctrl);
+    border: var(--border-w) solid var(--accent); background: var(--accent-glow);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 900; color: var(--accent-text); font-size: var(--fs-lg);
+  }
+  .brand-txt b { display: block; font-size: var(--fs-lg); letter-spacing: 3px; color: var(--text-strong); }
+  .brand-txt span { font-size: var(--fs-xs); letter-spacing: 2px; color: var(--accent-text); }
+  .clock-top { text-align: left; }
+  .clock-top small { display: block; font-size: var(--fs-xs); color: var(--sub); letter-spacing: 1px; }
+  .clock-top b { font-size: var(--fs-xl); color: var(--text-strong); letter-spacing: 1px; }
+
+  .nav-tabs { display: flex; gap: 6px; }
+  .tab-btn {
+    background: var(--surface-sub); border: var(--border-w) solid var(--line); color: var(--sub);
+    padding: var(--pad-ctrl); border-radius: var(--radius-ctrl); font-family: var(--font-ui);
+    font-size: var(--fs-xs); font-weight: 800;
+    letter-spacing: 1.4px; cursor: pointer; transition: all 0.16s;
+  }
+  .tab-btn:hover, .tab-btn.active {
+    background: var(--accent-glow); border-color: var(--accent); color: var(--text-strong);
+    box-shadow: 0 0 12px var(--accent-glow);
+  }
+
+  .top-right { display: flex; align-items: center; gap: 8px; }
+  .sys-pill {
+    display: flex; align-items: center; gap: 6px;
+    background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.45);
+    padding: 4px 10px; border-radius: var(--radius-badge); font-size: var(--fs-xs); color: var(--ok); font-weight: 700;
+  }
+  .dot-live { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+
+  .main-grid {
+    display: grid;
+    grid-template-columns: 235px 1fr 280px 235px;
+    gap: var(--gap-grid); min-height: 0;
+  }
+  .col { display: flex; flex-direction: column; gap: var(--gap-grid); min-height: 0; }
+
+  .card {
+    background: var(--panel); border: var(--border-w) solid var(--line);
+    border-radius: var(--radius-card); padding: var(--pad-card);
+    display: flex; flex-direction: column; gap: var(--gap-card); min-height: 0;
+    box-shadow: var(--surface-shadow); backdrop-filter: var(--surface-backdrop);
+  }
+  .card-h {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: var(--fs-xs); font-weight: 800; letter-spacing: 1.4px; color: var(--sub);
+    text-transform: uppercase; border-bottom: 1px solid var(--divider); padding-bottom: 4px;
+  }
+  .card-h a { color: var(--accent-text); cursor: pointer; font-size: var(--fs-xs); text-decoration: none; font-weight: 800; }
+
+  .sys-split { display: grid; grid-template-columns: 1fr 78px; gap: 6px; align-items: center; }
+  .kv-list { display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-sm); }
+  .kv-row { display: flex; justify-content: space-between; color: var(--dim); }
+  .kv-row b { color: var(--accent-text); font-weight: 700; }
+  .health-ring {
+    width: 74px; height: 74px; border-radius: 50%;
+    border: 4px solid var(--accent); box-shadow: 0 0 14px var(--accent-glow);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .health-ring b { font-size: var(--fs-xl); color: var(--text-strong); }
+  .health-ring span { font-size: 8px; color: var(--ok); letter-spacing: 1px; }
+
+  .dev-row { display: flex; justify-content: space-between; align-items: center; font-size: var(--fs-sm); padding: 2px 0; }
+  .badge-on { color: var(--ok); font-size: var(--fs-xs); font-weight: 700; }
+  .badge-off { color: var(--warn); font-size: var(--fs-xs); font-weight: 700; }
+
+  .scroll-y { overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 5px; padding-right: 2px; }
+  .sched-item {
+    display: flex; justify-content: space-between; align-items: center; gap: 6px;
+    background: var(--surface-sub); border-left: 2px solid var(--accent);
+    padding: 5px 8px; border-radius: var(--radius-ctrl); font-size: var(--fs-sm);
+  }
+  .alert-box {
+    background: var(--surface-sub); border-left: 3px solid var(--warn);
+    padding: 5px 8px; border-radius: var(--radius-ctrl); font-size: var(--fs-xs); cursor: pointer;
+  }
+  .alert-box b { color: var(--text-strong); display: block; }
+
+  .center-col { display: grid; grid-template-rows: 1fr 225px; gap: var(--gap-grid); min-height: 0; }
+
+  .moodle-stage {
+    position: relative;
+    background: radial-gradient(circle at 50% 45%, var(--accent-soft) 0%, var(--panel) 72%);
+    border: var(--border-w) solid var(--line-hi); border-radius: var(--radius-card);
+    padding: var(--pad-card); display: flex; flex-direction: column; gap: var(--gap-card); min-height: 0;
+    box-shadow: var(--surface-shadow); backdrop-filter: var(--surface-backdrop);
+  }
+  .stage-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .stage-title { font-size: var(--fs-xl); font-weight: 900; color: var(--text-strong); letter-spacing: 0.8px; }
+  .stage-sub { font-size: var(--fs-xs); color: var(--accent-text); letter-spacing: 1.4px; text-transform: uppercase; }
+  .stage-body {
+    display: grid; grid-template-columns: 175px 1fr 185px; gap: var(--gap-grid); flex: 1; min-height: 0;
+  }
+  .side-metrics { display: flex; flex-direction: column; gap: var(--gap-card); overflow-y: auto; }
+  .sm-pill {
+    background: var(--surface-sub); border: var(--border-w) solid var(--line);
+    border-radius: var(--radius-ctrl); padding: 6px 8px;
+  }
+  .sm-pill span { display: block; font-size: var(--fs-xs); color: var(--dim); text-transform: uppercase; }
+  .sm-pill b { font-size: var(--fs-sm); color: var(--accent-text); word-break: break-word; }
+
+  .task-hologram {
+    background: var(--surface-sub); border: var(--border-w) solid var(--line);
+    border-radius: var(--radius-card); padding: var(--pad-card); display: flex; flex-direction: column; gap: var(--gap-card); min-height: 0;
+  }
+  .task-desc {
+    flex: 1; overflow-y: auto; font-size: var(--fs-md); line-height: 1.45;
+    color: var(--text); white-space: pre-wrap; user-select: text;
+  }
+  .att-list {
+    display: flex; flex-wrap: wrap; gap: 5px;
+    border-top: 1px solid var(--divider); padding-top: 6px;
+  }
+  .att-chip {
+    background: var(--accent-soft); border: var(--border-w) solid var(--line-hi);
+    color: var(--text-strong); border-radius: var(--radius-ctrl); padding: 3px 8px;
+    font-family: var(--font-ui); font-size: var(--fs-xs); cursor: pointer;
+  }
+  .att-chip:hover { background: var(--accent-glow); border-color: var(--accent); }
+
+  .stage-footer {
+    display: flex; justify-content: space-between; align-items: center;
+    border-top: 1px solid var(--line); padding-top: 7px; gap: 8px;
+  }
+
+  .ai-core-box {
+    background: var(--panel); border: var(--border-w) solid var(--line-hi); border-radius: var(--radius-card);
+    padding: 8px 14px; display: grid; grid-template-columns: 168px 1fr 150px;
+    align-items: center; justify-items: center; gap: 12px;
+    box-shadow: var(--surface-shadow); backdrop-filter: var(--surface-backdrop);
+  }
+  #center-reactor {
+    width: 156px; height: 156px; cursor: pointer;
+    display: block; margin: 0 auto;
+    filter: drop-shadow(0 0 12px var(--accent-glow));
+  }
+  .rot-cw { transform-origin: 100px 100px; animation: spinCw calc(22s / var(--anim-speed)) linear infinite; }
+  .rot-ccw { transform-origin: 100px 100px; animation: spinCcw calc(13s / var(--anim-speed)) linear infinite; }
+  @keyframes spinCw { to { transform: rotate(360deg); } }
+  @keyframes spinCcw { to { transform: rotate(-360deg); } }
+
+  .core-mid { width: 100%; text-align: center; display: flex; flex-direction: column; gap: 6px; }
+  .core-mid h2 { font-size: var(--fs-lg); letter-spacing: 3px; color: var(--text-strong); }
+  .core-state { font-size: var(--fs-sm); font-weight: 800; color: var(--accent-text); letter-spacing: 2px; }
+  .wave-bar { width: 100%; height: 28px; display: block; }
+  .core-answer {
+    font-size: var(--fs-sm); color: var(--sub); max-height: 38px; overflow-y: auto;
+    background: var(--surface-sub); padding: 4px 8px; border-radius: var(--radius-ctrl); user-select: text;
+  }
+  .pipeline-stages { width: 100%; display: flex; flex-direction: column; gap: 5px; }
+  .pipe-step {
+    font-size: var(--fs-xs); padding: 4px 8px; border-radius: var(--radius-ctrl);
+    border: var(--border-w) solid var(--line); color: var(--dim); text-align: center; font-weight: 700;
+  }
+  .pipe-step.active { border-color: var(--accent); color: var(--text-strong); background: var(--accent-glow); }
+
+  .task-prog-item {
+    background: var(--surface-sub); border: var(--border-w) solid var(--line);
+    border-radius: var(--radius-card); padding: 6px 8px; cursor: pointer;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .task-prog-item:hover, .task-prog-item.selected { border-color: var(--accent); background: var(--accent-soft); }
+  .task-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .task-actions { display: flex; gap: 4px; margin-top: 2px; flex-wrap: wrap; }
+  .prog-bar { height: 3px; background: var(--divider); border-radius: 2px; overflow: hidden; }
+  .prog-fill { height: 100%; background: var(--accent); }
+
+  .qa-btn {
+    width: 100%; text-align: left; background: var(--surface-sub);
+    border: var(--border-w) solid var(--line); color: var(--text); padding: var(--pad-ctrl);
+    border-radius: var(--radius-ctrl); font-family: var(--font-ui); font-size: var(--fs-sm); font-weight: 700; cursor: pointer;
+    transition: all 0.15s;
+  }
+  .qa-btn:hover { border-color: var(--accent); color: var(--accent-text); background: var(--accent-soft); }
+  .qa-btn.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+  .qa-btn.primary:hover { filter: brightness(1.06); color: var(--accent-fg); }
+
+  .llm-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 5px 8px; border: var(--border-w) solid var(--line); border-radius: var(--radius-ctrl);
+    cursor: pointer; font-size: var(--fs-sm);
+  }
+  .llm-row.selected { border-color: var(--accent); background: var(--accent-soft); }
+
+  .emerg-btn {
+    width: 100%; background: rgba(239, 68, 68, 0.18); border: var(--border-w) solid var(--err);
+    color: var(--err); padding: 8px; border-radius: var(--radius-ctrl); font-family: var(--font-ui); font-weight: 900;
+    letter-spacing: 1.5px; cursor: pointer; font-size: var(--fs-sm);
+  }
+  .emerg-btn.active { background: var(--err); color: #ffffff; }
+
+  .bottombar {
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--panel); border: var(--border-w) solid var(--line);
+    border-radius: var(--radius-card); padding: 0 12px; gap: 10px;
+    box-shadow: var(--surface-shadow); backdrop-filter: var(--surface-backdrop);
+  }
+  .cmd-box { display: flex; flex: 1; max-width: 620px; gap: 6px; align-items: center; }
+  .cmd-box input {
+    flex: 1; background: var(--bg-input); border: var(--border-w) solid var(--line-hi);
+    border-radius: var(--radius-badge); padding: 5px 14px; color: var(--text-strong);
+    font-family: var(--font-ui); outline: none; font-size: var(--fs-md);
+  }
+  .mini-btn {
+    background: var(--surface-sub); border: var(--border-w) solid var(--line); color: var(--sub);
+    padding: 4px 9px; border-radius: var(--radius-ctrl); font-family: var(--font-ui); font-size: var(--fs-xs); font-weight: 700; cursor: pointer;
+    white-space: nowrap;
+  }
+  .mini-btn:hover { border-color: var(--accent); color: var(--text-strong); }
+  .mini-btn.danger:hover { border-color: var(--err); color: var(--err); }
+  .mini-btn.ok:hover { border-color: var(--ok); color: var(--ok); }
+  .mic-btn {
+    border-color: var(--accent); color: var(--accent-text); padding: 5px 11px;
+    display: inline-flex; align-items: center; gap: 5px; transition: all 0.18s ease;
+  }
+  .mic-btn.listening {
+    background: var(--ok); border-color: var(--ok); color: #04130d;
+    box-shadow: 0 0 12px rgba(16, 185, 129, 0.45);
+  }
+  .mic-btn.standby {
+    background: var(--accent-soft); border-color: var(--accent); color: var(--text-strong);
+  }
+
+  .pass-wrap { display: flex; gap: 5px; align-items: center; width: 100%; }
+  .pass-wrap input { flex: 1; }
+
+  .view-pane { display: none; height: 100%; min-height: 0; }
+  .view-pane.active { display: grid; }
+  .sub-grid { grid-template-columns: 1fr 1fr; gap: var(--gap-grid); min-height: 0; }
+  .f-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .f-row input, .f-row select, .f-row textarea, .themed-input {
+    background: var(--bg-input); border: var(--border-w) solid var(--line); color: var(--text-strong);
+    padding: var(--pad-ctrl); border-radius: var(--radius-ctrl); font-family: var(--font-ui); font-size: var(--fs-sm); outline: none;
+  }
+  .mail-viewer {
+    background: var(--bg-input); border: var(--border-w) solid var(--line); border-radius: var(--radius-card);
+    padding: 10px; overflow-y: auto; white-space: pre-wrap; flex: 1; user-select: text; color: var(--text);
+  }
+
+  .modal-bg {
+    position: fixed; inset: 0; z-index: 700; background: rgba(2, 6, 15, 0.72);
+    backdrop-filter: blur(4px);
+    display: none; align-items: center; justify-content: center;
+  }
+  .modal-bg.open { display: flex; }
+  .modal-card {
+    width: 800px; max-width: 95vw; max-height: 90vh; overflow-y: auto;
+    background: var(--panel-alt); border: var(--border-w) solid var(--accent); border-radius: var(--radius-modal);
+    padding: 16px 18px; display: flex; flex-direction: column; gap: 11px;
+    box-shadow: 0 16px 42px rgba(0, 0, 0, 0.45);
+  }
+  .cfg-section {
+    background: var(--surface-sub); border: var(--border-w) solid var(--line);
+    border-radius: var(--radius-card); padding: var(--pad-card); display: flex; flex-direction: column; gap: 8px;
+  }
+  .cfg-section-title {
+    font-size: var(--fs-xs); font-weight: 800; letter-spacing: 1.4px;
+    color: var(--accent-text); text-transform: uppercase;
+  }
+  .cfg-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .cfg-field { display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-sm); color: var(--sub); }
+  .cfg-field input, .cfg-field select, .cfg-field textarea {
+    width: 100%; background: var(--bg-input); border: var(--border-w) solid var(--line);
+    color: var(--text-strong); padding: var(--pad-ctrl); border-radius: var(--radius-ctrl); font-family: var(--font-ui); font-size: var(--fs-sm); outline: none;
+  }
+  .cfg-checks { display: flex; flex-wrap: wrap; gap: 14px; font-size: var(--fs-sm); color: var(--text); }
+</style>
+</head>
+<body>
+
+<div id="boot-overlay">
+  <div class="boot-title">J.A.R.V.I.S. COMMAND CENTER</div>
+  <div class="boot-box">
+    <div id="boot-mic" class="boot-row loading"><span>Matriz de Audio</span><span>Detectando...</span></div>
+    <div id="boot-vad" class="boot-row"><span>Activación "Hey Jarvis"</span><span>En espera</span></div>
+    <div id="boot-whisper" class="boot-row"><span>Whisper CUDA / CPU</span><span>En espera</span></div>
+    <div id="boot-ollama" class="boot-row"><span>Núcleo Cognitivo Ollama</span><span>En espera</span></div>
+    <div id="boot-moodle" class="boot-row"><span>Campus Moodle</span><span>Sincronizando...</span></div>
+  </div>
+</div>
+
+<div class="shell">
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-shield">J</div>
+      <div class="brand-txt"><b>J.A.R.V.I.S.</b><span>COMMAND CENTER</span></div>
+      <div class="clock-top">
+        <small id="top-date">---</small>
+        <b id="top-time">00:00:00</b>
+      </div>
+    </div>
+
+    <div class="nav-tabs">
+      <button id="tab-command" class="tab-btn active" onclick="switchMainView('command')">COMMAND CENTER</button>
+      <button id="tab-docs" class="tab-btn" onclick="switchMainView('docs')">TAREAS Y DOCUMENTOS</button>
+      <button id="tab-comms" class="tab-btn" onclick="switchMainView('comms')">CORREO Y TELÉFONO</button>
+      <button id="tab-games" class="tab-btn" onclick="switchMainView('games')">STEAM Y EPIC GAMES</button>
+    </div>
+
+    <div class="top-right">
+      <div class="sys-pill"><span class="dot-live"></span>SYSTEM ONLINE</div>
+      <button class="mini-btn" onclick="openModal('notices')">Avisos Moodle</button>
+      <button class="mini-btn" onclick="openModal('accounts')">Moodle</button>
+      <button class="mini-btn" onclick="openModal('mail')">Correo</button>
+      <button type="button" class="gear-btn" onclick="openModal('settings')" title="Ajustes (Ctrl + ,)" aria-label="Abrir ajustes">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        AJUSTES
+      </button>
+    </div>
+  </div>
+
+  <!-- VISTA 1: COMMAND CENTER -->
+  <div id="view-command" class="view-pane active main-grid">
+    <!-- COL 1 -->
+    <div class="col">
+      <div class="card">
+        <div class="card-h"><span>SYSTEM OVERVIEW</span><span>OK</span></div>
+        <div class="sys-split">
+          <div class="kv-list">
+            <div class="kv-row"><span>CPU Usage</span><b id="ov-cpu">--%</b></div>
+            <div class="kv-row"><span>Memory</span><b id="ov-ram">--%</b></div>
+            <div class="kv-row"><span>Disk Usage</span><b id="ov-disk">--%</b></div>
+            <div class="kv-row"><span>GPU RTX</span><b id="ov-gpu">--%</b></div>
+            <div class="kv-row"><span>Uptime</span><b id="ov-up">0h 0m</b></div>
+          </div>
+          <div class="health-ring"><b id="ov-health">100%</b><span>OPTIMAL</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><span>CONNECTED MODULES</span><span>ACTIVE</span></div>
+        <div class="dev-row" style="cursor:pointer" onclick="openModal('accounts')"><span>Moodle Campus</span><span id="st-moodle" class="badge-off">Check ●</span></div>
+        <div class="dev-row" style="cursor:pointer" onclick="openModal('mail')"><span>Correo (IMAP / Outlook)</span><span id="st-mail" class="badge-off">Check ●</span></div>
+        <div class="dev-row" style="cursor:pointer" onclick="switchMainView('comms')"><span>Teléfono / Puente Móvil</span><span id="st-phone" class="badge-on">Active ●</span></div>
+        <div class="dev-row"><span>Agenda Unificada</span><span class="badge-on">Linked ●</span></div>
+        <div class="dev-row" style="cursor:pointer" onclick="switchMainView('games')"><span>Steam / Epic Games</span><span class="badge-on">Ready ●</span></div>
+      </div>
+
+      <div class="card" style="flex:1">
+        <div class="card-h"><span>UPCOMING SCHEDULE</span><a onclick="if(api()) api().open_desktop_agenda()">VIEW AGENDA</a></div>
+        <div id="sched-list" class="scroll-y"></div>
+      </div>
+
+      <div class="card" style="height:135px">
+        <div class="card-h"><span>AVISOS MOODLE Y ALERTAS</span><a onclick="openModal('notices')">VER TODOS</a></div>
+        <div id="alerts-list" class="scroll-y"></div>
+      </div>
+    </div>
+
+    <!-- COL 2: VISOR DE TAREA MOODLE + REACTOR AI CORE -->
+    <div class="center-col">
+      <div class="moodle-stage">
+        <div class="stage-top">
+          <div>
+            <div id="active-task-title" class="stage-title">ACTIVIDAD MOODLE ACTIVA</div>
+            <div id="active-task-sub" class="stage-sub">SELECCIONA UNA TAREA O SINCRONIZA MOODLE</div>
+          </div>
+          <div class="f-row">
+            <button class="mini-btn" onclick="syncMoodleFull()">Sincronizar Moodle</button>
+            <button class="mini-btn" onclick="openModal('notices')">Avisos (<span id="notices-count">0</span>)</button>
+            <button class="mini-btn" onclick="openSelectedWorkspace()">Abrir Carpeta</button>
+            <button class="mini-btn" onclick="editSelectedTask()">Editar</button>
+          </div>
+        </div>
+
+        <div class="stage-body">
+          <div class="side-metrics">
+            <div class="sm-pill"><span>Asignatura</span><b id="at-subj">---</b></div>
+            <div class="sm-pill"><span>Fecha Entrega</span><b id="at-date">---</b></div>
+            <div class="sm-pill"><span>Tipo / Prioridad</span><b id="at-kind">---</b></div>
+            <div class="sm-pill"><span>Motor IA</span><b id="at-engine">CUDA · Qwen</b></div>
+          </div>
+
+          <div class="task-hologram">
+            <div class="card-h"><span>ENUNCIADO COMPLETO, ENTREGA Y ADJUNTOS</span></div>
+            <div id="at-desc" class="task-desc">No hay ninguna actividad seleccionada. Haz clic en una tarea de la derecha o sincroniza Moodle para cargar tareas y avisos reales.</div>
+            <div id="at-attachments" class="att-list"></div>
+          </div>
+
+          <div class="side-metrics">
+            <div class="sm-pill"><span>Carpeta Asignaturas</span><b>Enunciado / Trabajo</b></div>
+            <div class="sm-pill"><span>Generar Documento</span><button class="qa-btn primary" style="margin-top:4px" onclick="quickGenerate('docx')">Crear .DOCX</button></div>
+            <div class="sm-pill"><span>Generar Presentación</span><button class="qa-btn" style="margin-top:4px" onclick="quickGenerate('pptx')">Crear .PPTX</button></div>
+          </div>
+        </div>
+
+        <div class="stage-footer">
+          <span id="at-status-line" style="font-size:10px;color:var(--sub)">STATUS: READY FOR ACADEMIC WORKFLOW</span>
+          <div class="f-row">
+            <button class="mini-btn" onclick="openModal('accounts')">Cuenta Moodle</button>
+            <button class="mini-btn" onclick="switchMainView('docs')">Abrir Extractor PDF/DOCX/OCR</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="ai-core-box">
+        <svg id="center-reactor" viewBox="0 0 200 200" onclick="toggleMute()" title="Clic para Emergency Stop / Mute">
+          <circle cx="100" cy="100" r="92" fill="rgba(6,24,46,0.88)" stroke="var(--cyan)" stroke-width="2"/>
+          <g class="rot-cw">
+            <circle cx="100" cy="100" r="82" fill="none" stroke="var(--cyan)" stroke-width="2" stroke-dasharray="14 8 4 8"/>
+            <g id="hud-reactor-coils"></g>
+          </g>
+          <g class="rot-ccw">
+            <circle cx="100" cy="100" r="61" fill="none" stroke="var(--blue)" stroke-width="2.5" stroke-dasharray="26 12"/>
+          </g>
+          <circle id="wake-arc" cx="100" cy="100" r="51" fill="none" stroke="var(--cyan)" stroke-width="4"
+                  pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 100 100)"/>
+          <g id="reactor-core-pulse" style="transform-origin:100px 100px">
+            <circle cx="100" cy="100" r="37" fill="var(--cyan-glow)" stroke="var(--cyan)" stroke-width="2"/>
+            <polygon id="r-tri" points="100,120 82,89 118,89" fill="none" stroke="var(--cyan)" stroke-width="2.2"/>
+            <circle id="r-dot" cx="100" cy="101" r="8" fill="#e0f2fe"/>
+          </g>
+        </svg>
+
+        <div class="core-mid">
+          <h2>J.A.R.V.I.S. AI CORE</h2>
+          <div id="core-status" class="core-state">STANDBY · DI "HEY JARVIS"</div>
+          <canvas id="wave-canvas" class="wave-bar" width="320" height="28"></canvas>
+          <div id="core-answer" class="core-answer">Sistemas operativos. Activación sin repetir palabra clave y corte automático tras 10s de silencio.</div>
+        </div>
+
+        <div class="pipeline-stages">
+          <div id="ps-listen" class="pipe-step active">LISTENING</div>
+          <div id="ps-think" class="pipe-step">THINKING</div>
+          <div id="ps-plan" class="pipe-step">PLANNING</div>
+          <div id="ps-exec" class="pipe-step">EXECUTING</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- COL 3: ACTIVE TASKS + LOGS -->
+    <div class="col">
+      <div class="card" style="flex:1.25">
+        <div class="card-h">
+          <span>ACTIVE TASKS (MOODLE & AGENDA)</span>
+          <a onclick="openNewTaskModal()">+ NUEVA</a>
+        </div>
+        <div id="active-tasks-list" class="scroll-y"></div>
+      </div>
+
+      <div class="card" style="flex:1">
+        <div class="card-h"><span>CURRENT OPERATIONS & LOGS</span></div>
+        <div id="log-box" class="scroll-y" style="font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--dim)"></div>
+      </div>
+    </div>
+
+    <!-- COL 4 -->
+    <div class="col">
+      <div class="card">
+        <div class="card-h"><span>QUICK ACTIONS</span></div>
+        <button class="qa-btn primary" onclick="switchMainView('comms')">CORREO Y TELÉFONO</button>
+        <button class="qa-btn" onclick="openModal('accounts')">CUENTA Y AVISOS MOODLE</button>
+        <button class="qa-btn" onclick="openModal('optimizer')">OPTIMIZAR JARVIS (DIAGNÓSTICO)</button>
+        <button class="qa-btn" onclick="if(api()) api().norton_action(false)">ABRIR SEGURIDAD NORTON</button>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><span>LLM MULTI-AGENT ROUTER</span></div>
+        <div id="llm-auto" class="llm-row selected" onclick="selectProvider('auto')"><span>Auto (Multiagente)</span><b>ON</b></div>
+        <div id="llm-local" class="llm-row" onclick="selectProvider('local')"><span>Qwen 2.5 Local</span><b>RTX</b></div>
+        <div id="llm-chatgpt" class="llm-row" onclick="selectProvider('chatgpt')"><span>ChatGPT Oficial</span><b>WEB</b></div>
+        <div id="llm-gemini" class="llm-row" onclick="selectProvider('gemini')"><span>Gemini Oficial</span><b>WEB</b></div>
+        <div id="llm-claude" class="llm-row" onclick="selectProvider('claude')"><span>Claude Oficial</span><b>WEB</b></div>
+      </div>
+
+      <div class="card" style="flex:1">
+        <div class="card-h"><span>VOICE COMMANDS</span></div>
+        <div id="voice-hist" class="scroll-y"></div>
+      </div>
+
+      <button id="emerg-btn" class="emerg-btn" onclick="toggleMute()">EMERGENCY STOP (MUTE)</button>
+    </div>
+  </div>
+
+  <!-- VISTA 2: DOCUMENTOS -->
+  <div id="view-docs" class="view-pane sub-grid">
+    <div class="card">
+      <div class="card-h"><span>GESTIÓN DE CARPETAS DE ACTIVIDAD (Asignaturas/...)</span></div>
+      <div id="ws-info" style="font-size:var(--fs-sm);color:var(--sub)">Selecciona una tarea en Command Center y pulsa "Abrir Carpeta".</div>
+      <div class="f-row">
+        <input id="doc-path-input" type="text" placeholder="Ruta de archivo PDF, DOCX, PPTX, XLSX o imagen..." style="flex:1">
+        <button class="mini-btn" onclick="extractDocSafe()">Extraer Texto / OCR</button>
+      </div>
+      <div id="doc-extracted-box" class="mail-viewer">Aquí aparecerá el texto extraído por fragmentos de PDF, DOCX, PPTX, XLSX o OCR...</div>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><span>GENERADOR MULTIAGENTE DE TRABAJOS (Carpeta Trabajo/)</span></div>
+      <div class="f-row">
+        <select id="gen-fmt">
+          <option value="docx">Documento Word (.DOCX)</option>
+          <option value="pptx">Presentación (.PPTX con portada e índice)</option>
+          <option value="sql">Script SQL (.SQL)</option>
+          <option value="txt">Texto plano (.TXT)</option>
+        </select>
+        <button class="qa-btn primary" style="width:auto" onclick="generateCustomWork()">Generar Entregable</button>
+      </div>
+      <textarea id="gen-instructions" class="themed-input" rows="6" placeholder="Instrucciones adicionales para el equipo multiagente..." style="width:100%"></textarea>
+      <div id="gen-result-box" class="mail-viewer">Los archivos generados se guardan sin sobrescribir en Asignaturas/&lt;Asignatura&gt;/&lt;Actividad&gt;/Trabajo/.</div>
+    </div>
+  </div>
+
+  <!-- VISTA 3: CORREO Y TELÉFONO -->
+  <div id="view-comms" class="view-pane sub-grid">
+    <div class="card">
+      <div class="card-h">
+        <span>BANDEJA DE ENTRADA · CORREO (IMAP / OUTLOOK)</span>
+        <div class="f-row">
+          <button class="mini-btn" onclick="refreshMailSafe()">Actualizar Correo</button>
+          <button class="mini-btn" onclick="openModal('compose')">Redactar Correo</button>
+          <button class="mini-btn" onclick="openModal('mail')">Cuenta de correo</button>
+        </div>
+      </div>
+      <div id="mail-status" style="font-size:var(--fs-xs);color:var(--sub)">Pulsa «Actualizar correo» o configura tu cuenta en «Cuenta de correo».</div>
+      <div style="display:grid;grid-template-columns:250px 1fr;gap:8px;flex:1;min-height:0">
+        <div id="mail-list" class="scroll-y"></div>
+        <div style="display:flex;flex-direction:column;gap:6px;min-height:0">
+          <div id="mail-proposal-bar" style="display:none;background:rgba(16,185,129,0.14);border:1px solid var(--ok);padding:6px 8px;border-radius:var(--radius-ctrl);justify-content:space-between;align-items:center;gap:8px">
+            <span id="mail-proposal-txt" style="font-size:var(--fs-xs);color:var(--ok);font-weight:700"></span>
+            <button class="mini-btn ok" onclick="acceptMailProposal()">+ Añadir a Agenda</button>
+          </div>
+          <div id="mail-viewer" class="mail-viewer">Selecciona un mensaje para leerlo. También puedes pedir por voz: "Jarvis, lee el último correo".</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><span>MI CORREO Y MI TELÉFONO</span></div>
+      <div class="cfg-section" style="padding:9px">
+        <div class="sp-head">
+          <span style="font-size:var(--fs-sm);color:var(--text)">Correo: <b id="cm-mail-summary" style="color:var(--accent-text)">sin configurar</b></span>
+          <button class="mini-btn ok" onclick="openModal('mail')">Configurar correo</button>
+        </div>
+        <div class="cfg-grid-2">
+          <div class="cfg-field">
+            <label for="ph-user-number">Mi teléfono</label>
+            <input id="ph-user-number" type="tel" autocomplete="tel" placeholder="+34 600 000 000" aria-describedby="ph-feedback">
+          </div>
+          <div class="cfg-field">
+            <label for="ph-user-alias">Nombre del dispositivo</label>
+            <input id="ph-user-alias" type="text" placeholder="Mi móvil">
+          </div>
+        </div>
+        <div class="f-row" style="justify-content:space-between">
+          <div class="f-row">
+            <label for="ph-port" style="font-size:var(--fs-xs);color:var(--sub)">Puerto del puente móvil</label>
+            <input id="ph-port" type="number" min="1024" max="65535" value="8765" style="width:84px">
+          </div>
+          <button class="mini-btn ok" onclick="savePhoneSettings()">Guardar teléfono</button>
+        </div>
+        <div class="f-row" style="justify-content:space-between;font-size:var(--fs-xs)">
+          <span id="ph-bridge-url" style="color:var(--accent-text);user-select:text">Puente Móvil: http://127.0.0.1:8765</span>
+          <div class="f-row">
+            <div class="acc-pass" style="width:180px">
+              <input id="ph-token-field" type="password" readonly style="padding:3px 6px;font-size:var(--fs-xs)" aria-label="Token de acceso móvil">
+              <button type="button" class="acc-eye" onclick="toggleEye('ph-token-field', this)" aria-label="Mostrar token" aria-pressed="false"></button>
+            </div>
+            <button class="mini-btn" onclick="if(api() && api().rotate_mobile_token) api().rotate_mobile_token()">Rotar token</button>
+          </div>
+        </div>
+        <div id="ph-feedback" class="acc-status" role="status">Pregunta por voz: «cuál es mi teléfono», «cuál es mi correo», «lee el último correo».</div>
+      </div>
+
+      <div class="card-h" style="margin-top:2px"><span>AGENDA DE CONTACTOS (CORREO Y TELÉFONO)</span></div>
+      <div class="f-row">
+        <input id="ct-name" placeholder="Nombre" style="flex:1">
+        <input id="ct-email" placeholder="Correo electrónico" style="flex:1.1">
+        <input id="ct-phone" placeholder="Teléfono (+34...)" style="width:125px">
+        <button class="mini-btn ok" onclick="saveNewContact()">Guardar Contacto</button>
+      </div>
+      <div id="ct-feedback" style="font-size:var(--fs-xs);color:var(--sub)">Haz clic en un contacto para escribirle por correo/WhatsApp o editarlo.</div>
+      <div id="contacts-box" class="scroll-y" style="max-height:150px"></div>
+
+      <div class="card-h" style="margin-top:4px"><span>MENSAJERÍA RÁPIDA (WHATSAPP Y DISCORD)</span></div>
+      <div class="f-row">
+        <input id="wa-target" placeholder="Contacto o teléfono..." style="width:155px">
+        <input id="wa-msg" placeholder="Mensaje para WhatsApp..." style="flex:1">
+        <button class="mini-btn" onclick="confirmWhatsApp()">Enviar WhatsApp</button>
+        <button class="mini-btn" onclick="if(api()) api().open_discord()">Abrir Discord</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- VISTA 4: STEAM Y EPIC GAMES -->
+  <div id="view-games" class="view-pane sub-grid">
+    <div class="card">
+      <div class="card-h">
+        <span>PLATAFORMAS Y ESPACIO EN DISCO</span>
+        <button class="mini-btn" onclick="if(api()) api().get_games_and_norton_state()">Escanear Bibliotecas</button>
+      </div>
+      <div id="platforms-box" style="font-size:var(--fs-sm);color:var(--sub)">Cargando estado de Steam, Epic Games y unidades...</div>
+      <div class="f-row">
+        <button class="qa-btn" style="width:auto" onclick="if(api()) api().game_action('open','steam','')">Abrir Steam</button>
+        <button class="qa-btn" style="width:auto" onclick="if(api()) api().game_action('library','steam','')">Biblioteca Steam</button>
+        <button class="qa-btn" style="width:auto" onclick="if(api()) api().game_action('open','epic','')">Abrir Epic Games</button>
+        <button class="qa-btn" style="width:auto" onclick="if(api()) api().game_action('library','epic','')">Biblioteca Epic</button>
+      </div>
+      <div class="f-row">
+        <select id="game-plat">
+          <option value="steam">Steam</option>
+          <option value="epic">Epic Games</option>
+        </select>
+        <input id="game-search-inp" placeholder="Buscar juego en tienda oficial..." style="flex:1"
+               onkeydown="if(event.key==='Enter') searchGameStore()">
+        <button class="mini-btn" onclick="searchGameStore()">Buscar</button>
+      </div>
+      <div class="card-h" style="margin-top:8px"><span>SEGURIDAD NORTON</span></div>
+      <div id="norton-box" style="font-size:var(--fs-sm);color:var(--sub)">Comprobando Norton...</div>
+      <div class="f-row">
+        <button class="mini-btn" onclick="if(api()) api().norton_action(false)">Abrir Norton</button>
+        <button class="mini-btn" onclick="if(api()) api().norton_action(true)">Análisis Rápido Norton</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><span>JUEGOS DETECTADOS EN EL EQUIPO</span></div>
+      <div id="games-list" class="scroll-y"></div>
+    </div>
+  </div>
+
+  <!-- BOTTOMBAR -->
+  <div class="bottombar">
+    <div style="display:flex;align-items:center;gap:12px">
+      <span id="bot-weather" style="color:var(--sub);font-weight:700">Sanlúcar: --°C</span>
+      <span id="bot-engine" style="color:var(--dim)">MOTOR: CUDA · qwen2.5:3b</span>
+    </div>
+
+    <div class="cmd-box">
+      <button id="ptt-btn" type="button" class="mini-btn mic-btn" onclick="toggleVoiceCapture()" title="Hablar con el micrófono de tu PC/MacBook">🎙️ Hablar</button>
+      <input id="cmd-input" type="text" placeholder="Pulsa 🎙️ Hablar o escribe tu orden (ej: qué tengo hoy, qué hora es, lee el último correo)..."
+             onkeydown="if(event.key==='Enter') sendCmd()">
+      <button class="mini-btn" onclick="sendCmd()">Enviar</button>
+    </div>
+
+    <div style="display:flex;align-items:center;gap:6px">
+      <div id="apps-strip" style="display:flex;gap:4px;max-width:240px;overflow-x:auto"></div>
+      <button class="mini-btn" onclick="if(api()) api().minimize_to_orb()">Orb</button>
+      <button class="mini-btn" onclick="toggleTheme()" title="Alternar preset rápido">Tema</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: CREAR / EDITAR TAREA DE AGENDA -->
+<div id="modal-newtask" class="modal-bg" onclick="if(event.target===this) closeModals()">
+  <div class="modal-card" style="width:580px">
+    <div class="card-h">
+      <span id="nt-modal-title">AÑADIR ACTIVIDAD A LA AGENDA</span>
+      <a onclick="closeModals()">CERRAR</a>
+    </div>
+    <input id="nt-edit-id" type="hidden">
+    <div class="cfg-section">
+      <div class="cfg-section-title">Datos principales y entrega</div>
+      <div class="cfg-grid-2">
+        <div class="cfg-field">
+          <span>Título de la actividad</span>
+          <input id="nt-title" placeholder="Ej: B2.A3. Usuarios, grupos y permisos">
+        </div>
+        <div class="cfg-field">
+          <span>Fecha de entrega / cierre</span>
+          <input id="nt-date" type="date">
+        </div>
+      </div>
+      <div class="f-row">
+        <div class="cfg-field" style="flex:1">
+          <span>Tipo</span>
+          <select id="nt-kind">
+            <option value="tarea">Tarea</option>
+            <option value="examen">Examen</option>
+            <option value="entrega">Entrega</option>
+            <option value="recordatorio">Recordatorio</option>
+          </select>
+        </div>
+        <div class="cfg-field" style="flex:1.3">
+          <span>Asignatura</span>
+          <select id="nt-subj">
+            <option value="">Sin asignatura</option>
+          </select>
+        </div>
+        <div class="cfg-field" style="flex:1">
+          <span>Prioridad</span>
+          <select id="nt-prio">
+            <option value="media">Media</option>
+            <option value="alta">Alta</option>
+            <option value="baja">Baja</option>
+          </select>
+        </div>
+        <div class="cfg-field" style="width:95px">
+          <span>Aviso (Hora)</span>
+          <input id="nt-time" type="time">
+        </div>
+      </div>
+      <div class="cfg-field">
+        <span>Enunciado / Notas / Adjuntos</span>
+        <textarea id="nt-desc" rows="4" placeholder="Pega aquí el enunciado, fecha límite detallada o notas..."></textarea>
+      </div>
+    </div>
+    <div class="f-row" style="justify-content:flex-end">
+      <button class="mini-btn" onclick="closeModals()">Cancelar</button>
+      <button class="qa-btn primary" style="width:auto" onclick="submitTaskForm()">Guardar Cambios</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: AVISOS DE MOODLE -->
+<div id="modal-notices" class="modal-bg" onclick="if(event.target===this) closeModals()">
+  <div class="modal-card">
+    <div class="card-h">
+      <span>AVISOS Y ANUNCIOS DEL CAMPUS MOODLE</span>
+      <div class="f-row">
+        <button class="mini-btn" onclick="syncMoodleFull()">Sincronizar Ahora</button>
+        <a onclick="closeModals()">CERRAR</a>
+      </div>
+    </div>
+    <div id="moodle-notices-modal-list" class="scroll-y" style="max-height:62vh"></div>
+  </div>
+</div>
+
+<!-- MODAL: REDACTAR CORREO -->
+<div id="modal-compose" class="modal-bg" onclick="if(event.target===this) closeModals()">
+  <div class="modal-card">
+    <div class="card-h"><span>REDACTAR CORREO (CONFIRMACIÓN OBLIGATORIA)</span><a onclick="closeModals()">CERRAR</a></div>
+    <div class="cfg-section">
+      <div class="f-row">
+        <input id="em-to" placeholder="Destinatarios separados por coma..." style="flex:1">
+        <select id="em-contact-pick" onchange="pickComposeContact(this)">
+          <option value="">+ Añadir desde contactos</option>
+        </select>
+      </div>
+      <input id="em-subj" class="themed-input" placeholder="Asunto del correo...">
+      <textarea id="em-body" class="themed-input" rows="6" placeholder="Cuerpo del mensaje..."></textarea>
+      <input id="em-att" class="themed-input" placeholder="Ruta opcional de archivo adjunto...">
+    </div>
+    <div class="f-row" style="justify-content:flex-end">
+      <button class="mini-btn" onclick="closeModals()">Cancelar</button>
+      <button class="qa-btn primary" style="width:auto" onclick="confirmSendEmail()">Revisar y Confirmar Envío</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: CONFIG. MOODLE Y CORREO -->
+<div id="modal-accounts" class="modal-bg" onclick="if(event.target===this) closeModals()">
+  <div class="modal-card acc-card" role="dialog" aria-labelledby="mdl-title">
+    <div class="card-h"><span id="mdl-title">CUENTA DE MOODLE</span><a onclick="closeModals()">CERRAR</a></div>
+
+    <form id="mdl-form" class="cfg-section" novalidate onsubmit="event.preventDefault(); saveMoodleAccount(false);">
+      <div class="sp-head">
+        <div class="cfg-section-title">Vincular cuenta</div>
+        <span id="mdl-badge" class="acc-badge">Sin vincular</span>
+      </div>
+      <div class="cfg-field">
+        <label for="mdl-url">Dirección del campus o enlace iCal</label>
+        <input id="mdl-url" type="url" inputmode="url" autocomplete="url" spellcheck="false" placeholder="https://campus.tucentro.es" aria-describedby="mdl-url-err">
+        <small id="mdl-url-err" class="acc-err" role="alert"></small>
+      </div>
+      <div class="cfg-grid-2">
+        <div class="cfg-field">
+          <label for="mdl-user">Usuario o correo de Moodle</label>
+          <input id="mdl-user" type="text" autocomplete="username" spellcheck="false" placeholder="usuario o alumno@centro.es" aria-describedby="mdl-user-err">
+          <small id="mdl-user-err" class="acc-err" role="alert"></small>
+        </div>
+        <div class="cfg-field">
+          <label for="mdl-pass">Contraseña</label>
+          <div class="acc-pass">
+            <input id="mdl-pass" type="password" autocomplete="current-password" placeholder="Contraseña de Moodle" aria-describedby="mdl-pass-err mdl-pass-hint">
+            <button type="button" class="acc-eye" onclick="toggleEye('mdl-pass', this)" aria-label="Mostrar contraseña" aria-pressed="false" title="Mostrar / ocultar"></button>
+          </div>
+          <small id="mdl-pass-hint" class="sp-hint"></small>
+          <small id="mdl-pass-err" class="acc-err" role="alert"></small>
+        </div>
+      </div>
+      <div id="mdl-status" class="acc-status" role="status" aria-live="polite"></div>
+      <div class="sp-footer">
+        <div class="f-row">
+          <button type="button" class="mini-btn" onclick="testMoodleAccount()">Probar conexión</button>
+          <button type="button" id="mdl-forget" class="mini-btn danger" onclick="forgetMoodlePassword(this)">Olvidar contraseña</button>
+        </div>
+        <div class="f-row">
+          <button type="button" id="mdl-force" class="mini-btn sp-hidden" onclick="saveMoodleAccount(true)">Guardar igualmente</button>
+          <button type="submit" id="mdl-save" class="qa-btn primary" style="width:auto">Guardar y sincronizar</button>
+        </div>
+      </div>
+      <div class="sp-hint">Si tu centro entra con Microsoft o Google, usa el enlace de <b>Calendario › Exportar calendario</b> en vez de usuario y contraseña. Las contraseñas se guardan en el <b id="mdl-backend">llavero del sistema</b>, nunca en archivos del proyecto.</div>
+    </form>
+
+    <div class="cfg-section">
+      <div class="sp-head">
+        <div class="cfg-section-title">Tareas pendientes y entregas</div>
+        <div class="f-row">
+          <span id="mdl-last-sync" class="sp-hint"></span>
+          <button type="button" class="mini-btn" onclick="syncMoodleNow(this)">Sincronizar ahora</button>
+          <button type="button" class="mini-btn ok" onclick="speakMoodleSummary()">🔊 Léemelo</button>
+        </div>
+      </div>
+      <div id="mdl-tasks" class="acc-list" aria-live="polite"></div>
+    </div>
+
+    <div class="cfg-section">
+      <div class="cfg-section-title">Avisos y notificaciones</div>
+      <div id="mdl-notices" class="acc-list"></div>
+    </div>
+  </div>
+</div>
+
+<div id="modal-mail" class="modal-bg" onclick="if(event.target===this) closeModals()">
+  <div class="modal-card acc-card" role="dialog" aria-labelledby="mail-title">
+    <div class="card-h"><span id="mail-title">CUENTA DE CORREO</span><a onclick="closeModals()">CERRAR</a></div>
+    <form id="mail-form" class="cfg-section" novalidate onsubmit="event.preventDefault(); saveMailAccount(true);">
+      <div class="sp-head">
+        <div class="cfg-section-title">Tu correo</div>
+        <span id="mail-badge" class="acc-badge">Sin configurar</span>
+      </div>
+      <div class="cfg-grid-2">
+        <div class="cfg-field">
+          <label for="mail-preset">Proveedor</label>
+          <select id="mail-preset" onchange="applyMailPreset(this.value)"></select>
+        </div>
+        <div class="cfg-field">
+          <label for="mail-mode">Cómo se conecta</label>
+          <select id="mail-mode" aria-describedby="mail-mode-err">
+            <option value="imap">IMAP / SMTP (recomendado)</option>
+            <option value="outlook">Outlook de escritorio (solo Windows)</option>
+            <option value="auto">Automático (IMAP + Outlook)</option>
+          </select>
+          <small id="mail-mode-err" class="acc-err" role="alert"></small>
+        </div>
+        <div class="cfg-field">
+          <label for="mail-email">Dirección de correo</label>
+          <input id="mail-email" type="email" autocomplete="email" spellcheck="false" placeholder="tu@correo.com" aria-describedby="mail-email-err">
+          <small id="mail-email-err" class="acc-err" role="alert"></small>
+        </div>
+        <div class="cfg-field">
+          <label for="mail-pass">Contraseña o contraseña de aplicación</label>
+          <div class="acc-pass">
+            <input id="mail-pass" type="password" autocomplete="current-password" placeholder="Contraseña del correo" aria-describedby="mail-pass-err mail-pass-hint">
+            <button type="button" class="acc-eye" onclick="toggleEye('mail-pass', this)" aria-label="Mostrar contraseña" aria-pressed="false" title="Mostrar / ocultar"></button>
+          </div>
+          <small id="mail-pass-hint" class="sp-hint"></small>
+          <small id="mail-pass-err" class="acc-err" role="alert"></small>
+        </div>
+      </div>
+      <div id="mail-preset-note" class="acc-note"></div>
+      <details id="mail-advanced" class="acc-adv">
+        <summary>Servidores (avanzado)</summary>
+        <div class="cfg-grid-2">
+          <div class="cfg-field">
+            <label for="mail-imap">Servidor IMAP · puerto</label>
+            <div class="f-row"><input id="mail-imap" type="text" spellcheck="false" placeholder="imap.tucorreo.com" style="flex:1" aria-describedby="mail-host-err"><input id="mail-imap-port" type="number" min="1" max="65535" value="993" style="width:84px" aria-label="Puerto IMAP"></div>
+            <small id="mail-host-err" class="acc-err" role="alert"></small>
+          </div>
+          <div class="cfg-field">
+            <label for="mail-smtp">Servidor SMTP · puerto (465 SSL / 587 STARTTLS)</label>
+            <div class="f-row"><input id="mail-smtp" type="text" spellcheck="false" placeholder="smtp.tucorreo.com" style="flex:1" aria-describedby="mail-smtp-err"><input id="mail-smtp-port" type="number" min="1" max="65535" value="465" style="width:84px" aria-label="Puerto SMTP"></div>
+            <small id="mail-smtp-err" class="acc-err" role="alert"></small>
+          </div>
+        </div>
+      </details>
+      <div id="mail-status" class="acc-status" role="status" aria-live="polite"></div>
+      <div class="sp-footer">
+        <div class="f-row">
+          <button type="button" id="mail-forget" class="mini-btn danger" onclick="forgetMailPassword(this)">Olvidar contraseña</button>
+        </div>
+        <div class="f-row">
+          <button type="button" class="mini-btn" onclick="saveMailAccount(false)">Guardar sin probar</button>
+          <button type="submit" id="mail-save" class="qa-btn primary" style="width:auto">Probar y guardar</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL: OPTIMIZADOR -->
+<div id="modal-optimizer" class="modal-bg" onclick="if(event.target===this) closeModals()">
+  <div class="modal-card">
+    <div class="card-h"><span>OPTIMIZAR JARVIS · DIAGNÓSTICO DE RECURSOS</span><a onclick="closeModals()">CERRAR</a></div>
+    <div id="opt-report" class="mail-viewer">Analizando CPU, RAM, GPU y procesos...</div>
+  </div>
+</div>
+
+<!-- MODAL: AJUSTES HUD Y PERSONALIZACIÓN -->
+<div id="modal-settings" class="modal-bg" onclick="if(event.target===this) closeModals()">
+  <div class="modal-card">
+    <div class="card-h">
+      <span>AJUSTES DE JARVIS</span>
+      <a onclick="closeModals()">CERRAR</a>
+    </div>
+
+    <div class="settings-tabs" role="tablist" aria-label="Secciones de ajustes">
+      <button id="stab-btn-voice" type="button" role="tab" class="settings-tab-btn active" onclick="switchSettingsTab('voice')">Voz</button>
+      <button id="stab-btn-assistant" type="button" role="tab" class="settings-tab-btn" onclick="switchSettingsTab('assistant')">Asistente</button>
+      <button id="stab-btn-audio" type="button" role="tab" class="settings-tab-btn" onclick="switchSettingsTab('audio')">Audio y micrófono</button>
+      <button id="stab-btn-custom" type="button" role="tab" class="settings-tab-btn" onclick="switchSettingsTab('custom')">Interfaz</button>
+      <button id="stab-btn-system" type="button" role="tab" class="settings-tab-btn" onclick="switchSettingsTab('system')">Sistema</button>
+    </div>
+
+    <!-- PESTAÑA: VOZ -->
+    <div id="stab-voice" class="settings-pane active" role="tabpanel">
+      <div class="cfg-section">
+        <div class="sp-head">
+          <div class="cfg-section-title">Voz de JARVIS</div>
+          <label class="sp-switch"><input type="checkbox" data-voice="enabled"><span class="sp-track"></span><span>JARVIS habla en voz alta</span></label>
+        </div>
+        <div id="voice-cards" class="voice-grid" role="radiogroup" aria-label="Voz de JARVIS"></div>
+        <div class="f-row">
+          <input id="voice-test-text" type="text" maxlength="200" placeholder="Frase de prueba (opcional)" aria-label="Frase de prueba" style="flex:1;min-width:200px">
+          <button type="button" class="qa-btn primary" style="width:auto" onclick="testVoice()">▶ Probar voz</button>
+          <button type="button" class="mini-btn ok" onclick="toggleVoiceImport()">＋ Importar voz</button>
+        </div>
+        <div id="voice-msg" class="sp-msg" role="status" aria-live="polite"></div>
+      </div>
+
+      <div id="voice-import" class="cfg-section sp-hidden">
+        <div class="cfg-section-title">Importar una voz</div>
+        <div class="sp-import-grid">
+          <div class="sp-import-card">
+            <b>Modelo Piper (.onnx + .json)</b>
+            <p>Voces neuronales que funcionan sin internet. Descarga una voz Piper (en español hay varias en la colección «rhasspy/piper-voices» de Hugging Face), elige el <b>.onnx</b> y su <b>.json</b> a la vez y JARVIS los copia a su carpeta «voces».</p>
+            <button type="button" class="mini-btn ok" onclick="importPiperVoice()">Elegir archivos…</button>
+            <p id="piper-hint" style="color:var(--warn,#f59e0b)"></p>
+          </div>
+          <div class="sp-import-card">
+            <b>Voz de Edge TTS por nombre</b>
+            <p>Microsoft ofrece cientos de voces neuronales (es-MX-DaliaNeural, en-GB-RyanNeural…). Carga el catálogo o escribe el nombre exacto.</p>
+            <div class="f-row">
+              <select id="edge-lang-filter" aria-label="Idiomas del catálogo">
+                <option value="es">Solo español</option>
+                <option value="all">Todos los idiomas</option>
+              </select>
+              <button type="button" class="mini-btn" onclick="loadEdgeCatalog()">Cargar catálogo</button>
+            </div>
+            <select id="edge-catalog" aria-label="Catálogo de voces" onchange="onEdgeCatalogPick(this)"><option value="">(catálogo sin cargar)</option></select>
+            <input id="edge-voice-name" type="text" placeholder="Nombre: es-MX-DaliaNeural" aria-label="Nombre de la voz Edge" spellcheck="false">
+            <input id="edge-voice-label" type="text" maxlength="40" placeholder="Nombre en JARVIS (opcional)" aria-label="Nombre visible">
+            <button type="button" class="mini-btn ok" onclick="importEdgeVoice()">Añadir voz</button>
+          </div>
+        </div>
+        <div class="sp-hint">JARVIS no clona voces a partir de una grabación: usa modelos de voz ya entrenados (Piper) o las voces de Edge TTS. Las voces importadas se pueden renombrar o eliminar desde su tarjeta.</div>
+      </div>
+
+      <div class="cfg-section">
+        <div class="cfg-section-title">Ajuste fino de la voz</div>
+        <div class="cfg-grid-2">
+          <div class="cfg-field">
+            <span>Velocidad: <b data-val="voice.rate">0 %</b></span>
+            <input type="range" min="-50" max="100" step="5" value="0" data-voice="rate" data-unit=" %" data-sign="1" aria-label="Velocidad de la voz">
+          </div>
+          <div class="cfg-field" id="voice-pitch-row">
+            <span>Tono: <b data-val="voice.pitch">0 Hz</b></span>
+            <input type="range" min="-60" max="60" step="2" value="0" data-voice="pitch" data-unit=" Hz" data-sign="1" aria-label="Tono de la voz">
+          </div>
+          <div class="cfg-field">
+            <span>Volumen: <b data-val="voice.volume">100 %</b></span>
+            <input type="range" min="0" max="100" step="5" value="100" data-voice="volume" data-unit=" %" aria-label="Volumen de la voz">
+          </div>
+          <div class="cfg-field" id="voice-robot-row">
+            <span>Intensidad del efecto robot: <b data-val="voice.robot_intensity">70 %</b></span>
+            <input type="range" min="0" max="100" step="5" value="70" data-voice="robot_intensity" data-unit=" %" aria-label="Intensidad del efecto robot">
+          </div>
+          <div class="cfg-field">
+            <span>Pausa tras hablar (evita que se oiga a sí mismo): <b data-val="post_speak_pause">0.6 s</b></span>
+            <input type="range" min="0" max="3" step="0.1" value="0.6" data-setting="post_speak_pause" data-dec="1" data-unit=" s" aria-label="Pausa tras hablar">
+          </div>
+        </div>
+        <div class="sp-hint">El tono solo afecta a las voces de Edge TTS; el efecto robot funciona con cualquier voz base. Los cambios se guardan solos: usa «Probar voz» para oírlos.</div>
+      </div>
+    </div>
+
+    <!-- PESTAÑA: ASISTENTE -->
+    <div id="stab-assistant" class="settings-pane" role="tabpanel">
+      <div class="cfg-section">
+        <div class="cfg-section-title">Identidad y estilo de respuesta</div>
+        <div class="cfg-grid-2">
+          <div class="cfg-field">
+            <span>Nombre del asistente</span>
+            <input type="text" maxlength="24" data-setting="assistant_name" aria-label="Nombre del asistente">
+          </div>
+          <div class="cfg-field">
+            <span>¿Cómo quieres que te llame?</span>
+            <input type="text" maxlength="40" placeholder="(opcional)" data-setting="user_name" aria-label="Tu nombre">
+          </div>
+          <div class="cfg-field">
+            <span>Longitud de las respuestas</span>
+            <select data-setting="reply_style" aria-label="Longitud de las respuestas">
+              <option value="breve">Breve (1–2 frases)</option>
+              <option value="normal">Normal (3–4 frases)</option>
+              <option value="detallado">Detallado</option>
+            </select>
+          </div>
+          <div class="cfg-field">
+            <span>Proveedor de IA</span>
+            <select data-setting="ai_provider" aria-label="Proveedor de IA">
+              <option value="auto">Auto (multiagente)</option>
+              <option value="local">Solo local (Ollama)</option>
+              <option value="chatgpt">ChatGPT</option>
+              <option value="gemini">Gemini</option>
+              <option value="claude">Claude</option>
+            </select>
+          </div>
+        </div>
+        <div class="cfg-field">
+          <span>Mis asignaturas (separadas por comas)</span>
+          <input id="sp-subjects" type="text" maxlength="600" placeholder="Ej.: Matemáticas, Historia, Programación" aria-label="Mis asignaturas" onchange="saveSubjects(this.value)">
+        </div>
+        <div class="cfg-field">
+          <span>Instrucciones personales para la IA local (se añaden a su prompt)</span>
+          <textarea rows="3" maxlength="600" data-setting="custom_instructions" placeholder="Ej.: Tutéame, habla con humor y no uses tecnicismos." aria-label="Instrucciones personales"></textarea>
+        </div>
+      </div>
+
+      <div class="cfg-section">
+        <div class="cfg-section-title">Modelo local (Ollama)</div>
+        <div class="cfg-grid-2">
+          <div class="cfg-field">
+            <span>Modelo</span>
+            <input type="text" data-setting="ollama_model" spellcheck="false" aria-label="Modelo de Ollama">
+          </div>
+          <div class="cfg-field">
+            <span>Creatividad (temperatura): <b data-val="llm_temperature">0.4</b></span>
+            <input type="range" min="0" max="1.2" step="0.05" data-setting="llm_temperature" data-dec="2" aria-label="Temperatura">
+          </div>
+          <div class="cfg-field">
+            <span>Longitud máxima de respuesta: <b data-val="max_tokens">180</b></span>
+            <input type="range" min="40" max="1000" step="10" data-setting="max_tokens" data-unit=" tokens" aria-label="Máximo de tokens">
+          </div>
+          <div class="cfg-field">
+            <span>Mensajes recientes literales: <b data-val="history_limit">10</b></span>
+            <input type="range" min="2" max="30" step="1" data-setting="history_limit" data-unit=" mensajes" aria-label="Mensajes recientes literales">
+          </div>
+          <div class="cfg-field">
+            <span>Empezar conversación nueva tras: <b data-val="memory_idle_min">30 min</b> sin hablar</span>
+            <input type="range" min="5" max="180" step="5" data-setting="memory_idle_min" data-unit=" min" aria-label="Minutos de inactividad">
+          </div>
+          <div class="cfg-field">
+            <span>Memoria actual</span>
+            <div class="f-row"><span id="mem-stats" class="sp-hint" style="flex:1">—</span><button type="button" class="mini-btn danger" onclick="clearConversationMemory(this)">Borrar memoria</button></div>
+          </div>
+        </div>
+        <div class="sp-hint">Lo más reciente se envía tal cual a la IA; lo anterior se resume en segundo plano. Así una charla de 2 horas sigue siendo coherente sin ralentizar las respuestas.</div>
+        <div class="cfg-checks">
+          <label class="sp-switch"><input type="checkbox" data-setting="startup_summary"><span class="sp-track"></span><span>Resumen hablado al iniciar</span></label>
+          <label class="sp-switch"><input type="checkbox" data-setting="keep_game_focus"><span class="sp-track"></span><span>No robar el foco en juegos</span></label>
+        </div>
+      </div>
+    </div>
+
+    <!-- PESTAÑA: AUDIO Y MICRÓFONO -->
+    <div id="stab-audio" class="settings-pane" role="tabpanel">
+      <div class="cfg-section">
+        <div class="cfg-section-title">Micrófono</div>
+        <div class="cfg-field">
+          <span>Dispositivo de entrada</span>
+          <div class="f-row">
+            <select id="mic-select" style="flex:1" onchange="onMicSelectChange(this.value)" aria-label="Micrófono">
+              <option value="auto">Automático (Micrófono predeterminado del PC/MacBook)</option>
+            </select>
+            <button type="button" class="mini-btn" onclick="refreshMicrophonesList()">Actualizar lista</button>
+            <button type="button" class="mini-btn ok" onclick="testMicFromUi()">Probar micrófono (3s)</button>
+          </div>
+          <div id="mic-test-status" style="font-size:var(--fs-xs);color:var(--sub);margin-top:2px">
+            Compatible con micrófonos integrados de PC/MacBook (48 kHz / 44.1 kHz / 16 kHz) con control automático de ganancia sin saturación.
+          </div>
+        </div>
+        <div class="cfg-grid-2">
+          <div class="cfg-field">
+            <span>Sensibilidad de activación («Hey Jarvis»): <b id="wake-val" data-val="wake_threshold">0.16</b></span>
+            <input id="wake-slider" type="range" min="0.08" max="0.65" step="0.01" value="0.16" data-setting="wake_threshold" data-dec="2" aria-label="Sensibilidad de activación">
+          </div>
+          <div class="cfg-field">
+            <span>Ganancia del micrófono: <b id="gain-val" data-val="input_gain">2.2</b></span>
+            <input id="gain-slider" type="range" min="0.8" max="8" step="0.1" value="2.2" data-setting="input_gain" data-dec="1" aria-label="Ganancia del micrófono">
+          </div>
+        </div>
+        <div class="sp-hint">Más sensibilidad = se activa con más facilidad (y con más falsos positivos). Sube la ganancia si JARVIS no te oye; bájala si el audio satura.</div>
+      </div>
+
+      <div class="cfg-section">
+        <div class="cfg-section-title">Detección de voz y tiempos</div>
+        <div class="cfg-grid-2">
+          <div class="cfg-field">
+            <span>Umbral de detección de voz: <b data-val="vad_threshold">0.22</b></span>
+            <input type="range" min="0.1" max="0.8" step="0.01" data-setting="vad_threshold" data-dec="2" aria-label="Umbral de voz">
+          </div>
+          <div class="cfg-field">
+            <span>Pausa que cierra tu frase: <b data-val="silence_end">1.15 s</b></span>
+            <input type="range" min="0.4" max="3" step="0.05" data-setting="silence_end" data-dec="2" data-unit=" s" aria-label="Pausa que cierra la frase">
+          </div>
+          <div class="cfg-field">
+            <span>Escucha activa sin hablar: <b data-val="active_silence_timeout">10 s</b></span>
+            <input type="range" min="3" max="60" step="1" data-setting="active_silence_timeout" data-unit=" s" aria-label="Tiempo de escucha activa">
+          </div>
+          <div class="cfg-field">
+            <span>Duración máxima de una orden: <b data-val="max_utterance">18 s</b></span>
+            <input type="range" min="5" max="60" step="1" data-setting="max_utterance" data-unit=" s" aria-label="Duración máxima de orden">
+          </div>
+          <div class="cfg-field">
+            <span>Espera entre activaciones: <b data-val="wake_cooldown">1.4 s</b></span>
+            <input type="range" min="0.5" max="6" step="0.1" data-setting="wake_cooldown" data-dec="1" data-unit=" s" aria-label="Espera entre activaciones">
+          </div>
+        </div>
+        <div class="cfg-checks">
+          <label class="sp-switch"><input type="checkbox" data-setting="sound_cues"><span class="sp-track"></span><span>Pitido al empezar y al terminar de escuchar</span></label>
+        </div>
+        <div class="sp-hint">Tras «Hey Jarvis» puedes seguir hablando sin repetirlo. Si te quedas en silencio el tiempo de «Escucha activa», JARVIS vuelve a modo espera.</div>
+      </div>
+    </div>
+
+    <!-- PESTAÑA: INTERFAZ -->
+    <div id="stab-custom" class="settings-pane" role="tabpanel">
+      <!-- Bloque 4 (Destacado arriba): Presets rápidos -->
+      <div class="cfg-section">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <div class="cfg-section-title">Presets rápidos (Estilos predefinidos con 1 clic)</div>
+          <span id="cust-wcag-badge" class="contrast-pill">Contraste AAA</span>
+        </div>
+        <div id="cust-presets-grid" class="preset-grid"></div>
+      </div>
+
+      <!-- Mini Vista Previa en Tiempo Real -->
+      <div class="live-preview-card" aria-label="Vista previa en tiempo real">
+        <div class="lp-header">
+          <b style="color:var(--text-strong);font-size:var(--fs-md)">Vista previa en tiempo real</b>
+          <span class="lp-badge">Activo al instante</span>
+        </div>
+        <div class="f-row" style="justify-content:space-between">
+          <span style="color:var(--text);font-size:var(--fs-sm)">Tipografía, bordes, superficies y contraste aplicados globalmente.</span>
+          <div class="f-row">
+            <input type="text" value="Campo de muestra" aria-label="Campo de muestra" style="width:135px">
+            <button type="button" class="mini-btn">Secundario</button>
+            <button type="button" class="qa-btn primary" style="width:auto">Botón Primario</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bloque 1: Colores y Tema -->
+      <div class="cfg-section">
+        <div class="cfg-section-title">1. Colores y Tema</div>
+        <div class="cfg-grid-2">
+          <div class="cfg-field">
+            <span>Modo de apariencia</span>
+            <div class="seg-group" role="group" aria-label="Modo de apariencia">
+              <button type="button" class="seg-btn" data-cust-key="mode" data-cust-val="light" onclick="ThemeCustomizer.update({ mode: 'light' })">Claro</button>
+              <button type="button" class="seg-btn" data-cust-key="mode" data-cust-val="dark" onclick="ThemeCustomizer.update({ mode: 'dark' })">Oscuro</button>
+              <button type="button" class="seg-btn" data-cust-key="mode" data-cust-val="auto" onclick="ThemeCustomizer.update({ mode: 'auto' })">Automático</button>
+            </div>
+          </div>
+          <div class="cfg-field">
+            <span>Nivel de contraste</span>
+            <div class="seg-group" role="group" aria-label="Nivel de contraste">
+              <button type="button" class="seg-btn" data-cust-key="contrast" data-cust-val="normal" onclick="ThemeCustomizer.update({ contrast: 'normal' })">Normal</button>
+              <button type="button" class="seg-btn" data-cust-key="contrast" data-cust-val="high" onclick="ThemeCustomizer.update({ contrast: 'high' })">Alto contraste</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="cfg-field">
+          <span>Color primario / acento (paleta predefinida + selector libre accesible)</span>
+          <div class="swatch-row">
+            <div id="cust-swatches" class="swatch-row"></div>
+            <label class="custom-picker-wrap" title="Elegir cualquier color personalizado">
+              <input id="cust-color-picker" type="color" value="#22d3ee" oninput="ThemeCustomizer.update({ accent: this.value })">
+              <span id="cust-color-hex" style="font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--text-strong)">#22D3EE</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bloque 2: Formas y Geometría -->
+      <div class="cfg-section">
+        <div class="cfg-section-title">2. Formas y Geometría</div>
+        <div class="cfg-field">
+          <span>Redondeo de bordes (botones, tarjetas e inputs)</span>
+          <div class="seg-group" role="group" aria-label="Redondeo de bordes">
+            <button type="button" class="seg-btn" data-cust-key="radius" data-cust-val="square" onclick="ThemeCustomizer.update({ radius: 'square' })">Cuadrado (0px)</button>
+            <button type="button" class="seg-btn" data-cust-key="radius" data-cust-val="soft" onclick="ThemeCustomizer.update({ radius: 'soft' })">Suave (6px)</button>
+            <button type="button" class="seg-btn" data-cust-key="radius" data-cust-val="rounded" onclick="ThemeCustomizer.update({ radius: 'rounded' })">Redondeado (12px)</button>
+            <button type="button" class="seg-btn" data-cust-key="radius" data-cust-val="pill" onclick="ThemeCustomizer.update({ radius: 'pill' })">Píldora</button>
+          </div>
+        </div>
+        <div class="cfg-field">
+          <span>Estilo de superficies</span>
+          <div class="seg-group" role="group" aria-label="Estilo de superficies">
+            <button type="button" class="seg-btn" data-cust-key="surface" data-cust-val="flat" onclick="ThemeCustomizer.update({ surface: 'flat' })">Plano (Bordes finos)</button>
+            <button type="button" class="seg-btn" data-cust-key="surface" data-cust-val="elevated" onclick="ThemeCustomizer.update({ surface: 'elevated' })">Elevado (Sombras)</button>
+            <button type="button" class="seg-btn" data-cust-key="surface" data-cust-val="glass" onclick="ThemeCustomizer.update({ surface: 'glass' })">Translúcido (Cristal)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bloque 3: Estilos y Tipografía -->
+      <div class="cfg-section">
+        <div class="cfg-section-title">3. Estilos y Tipografía</div>
+        <div class="cfg-field">
+          <span>Familia tipográfica</span>
+          <div class="seg-group" role="group" aria-label="Familia tipográfica">
+            <button type="button" class="seg-btn" data-cust-key="fontFamily" data-cust-val="sans" style="font-family:var(--font-sans)" onclick="ThemeCustomizer.update({ fontFamily: 'sans' })">Moderna (Sans)</button>
+            <button type="button" class="seg-btn" data-cust-key="fontFamily" data-cust-val="serif" style="font-family:var(--font-serif)" onclick="ThemeCustomizer.update({ fontFamily: 'serif' })">Clásica (Serif)</button>
+            <button type="button" class="seg-btn" data-cust-key="fontFamily" data-cust-val="mono" style="font-family:var(--font-mono)" onclick="ThemeCustomizer.update({ fontFamily: 'mono' })">Técnica (Mono)</button>
+          </div>
+        </div>
+        <div class="cfg-grid-2">
+          <div class="cfg-field">
+            <span>Tamaño de fuente base</span>
+            <div class="seg-group" role="group" aria-label="Tamaño de fuente">
+              <button type="button" class="seg-btn" data-cust-key="fontSize" data-cust-val="small" onclick="ThemeCustomizer.update({ fontSize: 'small' })">Pequeño</button>
+              <button type="button" class="seg-btn" data-cust-key="fontSize" data-cust-val="normal" onclick="ThemeCustomizer.update({ fontSize: 'normal' })">Normal</button>
+              <button type="button" class="seg-btn" data-cust-key="fontSize" data-cust-val="large" onclick="ThemeCustomizer.update({ fontSize: 'large' })">Grande</button>
+            </div>
+          </div>
+          <div class="cfg-field">
+            <span>Densidad de la interfaz</span>
+            <div class="seg-group" role="group" aria-label="Densidad de la interfaz">
+              <button type="button" class="seg-btn" data-cust-key="density" data-cust-val="compact" onclick="ThemeCustomizer.update({ density: 'compact' })">Compacta</button>
+              <button type="button" class="seg-btn" data-cust-key="density" data-cust-val="comfortable" onclick="ThemeCustomizer.update({ density: 'comfortable' })">Cómoda</button>
+              <button type="button" class="seg-btn" data-cust-key="density" data-cust-val="spacious" onclick="ThemeCustomizer.update({ density: 'spacious' })">Espaciosa</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Brillo y animación -->
+      <div class="cfg-section">
+        <div class="cfg-section-title">Brillo y animación</div>
+        <div class="cfg-grid-2">
+          <div class="cfg-field">
+            <span>Brillo del HUD: <b id="bright-val" data-val="hud_brightness">1.00</b></span>
+            <input id="bright-slider" type="range" min="0.65" max="1.25" step="0.05" value="1" data-setting="hud_brightness" data-css="--hud-brightness" data-dec="2" aria-label="Brillo del HUD">
+          </div>
+          <div class="cfg-field">
+            <span>Velocidad de la animación del reactor: <b id="speed-val" data-val="hud_anim_speed">1.0</b></span>
+            <input id="speed-slider" type="range" min="0.3" max="2.5" step="0.1" value="1" data-setting="hud_anim_speed" data-css="--anim-speed" data-dec="1" aria-label="Velocidad de animación">
+          </div>
+        </div>
+      </div>
+
+      <!-- JSON de persistencia para BD / API + Acciones -->
+      <details class="cfg-section" style="padding:8px 11px">
+        <summary style="cursor:pointer;font-size:var(--fs-xs);color:var(--sub);font-weight:700">JSON de configuración persistente (localStorage / Base de Datos)</summary>
+        <textarea id="cust-json-preview" readonly rows="4" style="margin-top:6px;font-family:var(--font-mono);font-size:var(--fs-xs)"></textarea>
+      </details>
+
+      <div class="f-row" style="justify-content:space-between">
+        <button type="button" class="mini-btn danger" onclick="ThemeCustomizer.resetDefaults(true)">Restaurar valores predeterminados</button>
+        <button type="button" class="qa-btn primary" style="width:auto" onclick="closeModals()">Listo (Guardado automático)</button>
+      </div>
+    </div>
+
+    <!-- PESTAÑA: SISTEMA -->
+    <div id="stab-system" class="settings-pane" role="tabpanel">
+      <div class="cfg-section">
+        <div class="cfg-section-title">Tiempo meteorológico</div>
+        <div class="f-row">
+          <span style="font-size:var(--fs-sm);color:var(--sub)">Ciudad actual: <b id="city-current" style="color:var(--accent-text)"></b></span>
+        </div>
+        <div class="f-row">
+          <input id="city-query" type="text" placeholder="Buscar ciudad (ej. Sevilla)" aria-label="Buscar ciudad" style="flex:1;min-width:180px">
+          <button type="button" class="mini-btn ok" onclick="searchCity()">Buscar</button>
+        </div>
+        <div id="city-results" class="sp-city-list"></div>
+        <div id="city-msg" class="sp-msg" role="status"></div>
+        <div class="cfg-grid-2">
+          <div class="cfg-field">
+            <span>Nombre mostrado</span>
+            <input type="text" maxlength="60" data-setting="weather_city" aria-label="Nombre de la ciudad">
+          </div>
+          <div class="cfg-field">
+            <span>Actualizar el tiempo cada: <b data-val="weather_cache_sec">10 min</b></span>
+            <input type="range" min="1" max="120" step="1" data-scale="60" data-setting="weather_cache_sec" data-unit=" min" aria-label="Frecuencia del tiempo">
+          </div>
+          <div class="cfg-field">
+            <span>Latitud</span>
+            <input type="number" step="0.0001" min="-90" max="90" data-setting="weather_lat" aria-label="Latitud">
+          </div>
+          <div class="cfg-field">
+            <span>Longitud</span>
+            <input type="number" step="0.0001" min="-180" max="180" data-setting="weather_lon" aria-label="Longitud">
+          </div>
+        </div>
+      </div>
+
+      <div class="cfg-section">
+        <div class="cfg-section-title">Sincronización y reconocimiento de voz</div>
+        <div class="cfg-grid-2">
+          <div class="cfg-field">
+            <span>Sincronizar Moodle cada: <b data-val="moodle_cache_sec">5 min</b></span>
+            <input type="range" min="1" max="60" step="1" data-scale="60" data-setting="moodle_cache_sec" data-unit=" min" aria-label="Frecuencia de Moodle">
+          </div>
+          <div class="cfg-field"></div>
+          <div class="cfg-field">
+            <span>Modelo Whisper con tarjeta gráfica</span>
+            <select data-setting="whisper_gpu" aria-label="Whisper GPU">
+              <option value="large-v3-turbo">large-v3-turbo (rápido y preciso)</option>
+              <option value="large-v3">large-v3 (máxima precisión)</option>
+              <option value="medium">medium</option>
+              <option value="small">small</option>
+            </select>
+          </div>
+          <div class="cfg-field">
+            <span>Modelo Whisper sin tarjeta gráfica (CPU)</span>
+            <select data-setting="whisper_cpu" aria-label="Whisper CPU">
+              <option value="tiny">tiny (muy ligero)</option>
+              <option value="base">base</option>
+              <option value="small">small (recomendado)</option>
+              <option value="medium">medium (lento)</option>
+            </select>
+          </div>
+        </div>
+        <span id="sp-restart-note" class="sp-restart">Se aplicará al reiniciar JARVIS</span>
+      </div>
+
+      <div class="cfg-section">
+        <div class="cfg-section-title">Canales de YouTube y artistas guardados</div>
+        <div class="f-row">
+          <input id="ch-name" placeholder="Nombre del canal o artista" style="flex:1">
+          <select id="ch-kind">
+            <option value="youtuber">Youtuber</option>
+            <option value="artista">Artista</option>
+          </select>
+          <input id="ch-url" placeholder="https://www.youtube.com/@..." style="flex:1.4">
+          <button class="mini-btn ok" onclick="addSavedChannel()">Añadir</button>
+        </div>
+        <div id="channels-list" class="scroll-y" style="max-height:110px"></div>
+      </div>
+
+      <div class="cfg-section">
+        <div class="cfg-section-title">Teléfono, accesos y copia de seguridad</div>
+        <div class="f-row">
+          <button type="button" class="mini-btn" onclick="if(api() && api().get_mobile_bridge_info) api().get_mobile_bridge_info()">Ver token del puente móvil</button>
+          <button type="button" class="mini-btn" onclick="if(api() && api().open_shortcuts_dir) api().open_shortcuts_dir()">Abrir carpeta de accesos</button>
+        </div>
+        <div id="mobile-token-box" style="font-size:var(--fs-xs);color:var(--accent-text);user-select:text"></div>
+        <div class="f-row">
+          <button type="button" class="mini-btn" onclick="exportSettings()">Exportar ajustes…</button>
+          <button type="button" class="mini-btn" onclick="importSettings()">Importar ajustes…</button>
+          <button type="button" class="mini-btn danger" onclick="resetSettings(this)">Restaurar valores de fábrica</button>
+        </div>
+        <div id="backup-msg" class="sp-msg" role="status" aria-live="polite"></div>
+        <div class="sp-hint">Al exportar se guardan voz, asistente, audio, tiempo y apariencia (no contraseñas). Al restaurar se conservan las voces que hayas importado.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const api = () => window.pywebview && window.pywebview.api;
+let isMuted = false;
+let backendMicActive = false;
+let selectedMicName = '';
+let selectedWebDeviceId = '';
+let allAgendaItems = [];
+let selectedTask = null;
+let currentAttachments = [];
+let currentApps = [];
+let currentContacts = [];
+let currentMails = [];
+let currentGames = [];
+let currentChannels = [];
+let moodleNotices = [];
+let runtimeAlerts = [];
+let pendingMailProposal = null;
+let lastWaveSpec = [];
+
+if (window.ThemeCustomizer) {
+  ThemeCustomizer.renderPaletteAndPresets();
+  ThemeCustomizer.loadInitial(null, cfg => {
+    if (api() && api().save_ui_customization) {
+      api().save_ui_customization(cfg);
+    }
+  });
+}
+
+function escHtml(s) {
+  return String(s === null || s === undefined ? '' : s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function togglePassVisibility(inputId, btnEl) {
+  const inp = document.getElementById(inputId);
+  if (!inp) return;
+  const nowVisible = inp.type === 'password';
+  inp.type = nowVisible ? 'text' : 'password';
+  if (btnEl) btnEl.textContent = nowVisible ? 'Ocultar' : 'Ver';
+}
+
+(function buildReactorCoils() {
+  const g = document.getElementById('hud-reactor-coils');
+  let html = '';
+  for (let i = 0; i < 10; i++) {
+    html += `<g transform="rotate(${i * 36} 100 100)">
+      <rect x="94" y="10" width="12" height="14" rx="2" fill="var(--surface-sub)" stroke="var(--accent)" stroke-width="1.2"/>
+    </g>`;
+  }
+  g.innerHTML = html;
+})();
+
+function updateClock() {
+  const d = new Date();
+  document.getElementById('top-date').textContent = d.toLocaleDateString('es-ES', { weekday: 'long', day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase();
+  document.getElementById('top-time').textContent = d.toTimeString().slice(0, 8);
+}
+updateClock();
+setInterval(updateClock, 1000);
+
+function updateBootStage(st) {
+  if (!st || !st.comp) return;
+  const el = document.getElementById('boot-' + st.comp);
+  if (el) {
+    el.className = 'boot-row ' + (st.status || '');
+    el.lastElementChild.textContent = st.label || '';
+  }
+  if (st.comp === 'moodle') {
+    const badge = document.getElementById('st-moodle');
+    if (badge) {
+      const ok = st.status === 'ok';
+      badge.textContent = ok ? 'Online ●' : 'Setup ●';
+      badge.className = ok ? 'badge-on' : 'badge-off';
+    }
+  }
+}
+
+function finishBootSequence() {
+  document.getElementById('boot-overlay').classList.add('hidden');
+  if (api()) {
+    if (api().get_extras) api().get_extras();
+    if (api().get_accounts_state) api().get_accounts_state();
+    if (api().get_games_and_norton_state) api().get_games_and_norton_state();
+    if (api().list_microphones) api().list_microphones();
+  }
+}
+
+function initHudState(s) {
+  if (!s) return;
+  if (s.wake !== undefined) {
+    document.getElementById('wake-slider').value = s.wake;
+    document.getElementById('wake-val').textContent = s.wake;
+  }
+  if (s.gain !== undefined) {
+    document.getElementById('gain-slider').value = s.gain;
+    document.getElementById('gain-val').textContent = s.gain;
+  }
+  if (s.backend_mic !== undefined) {
+    backendMicActive = !!s.backend_mic;
+  }
+  if (s.mic_name !== undefined) {
+    selectedMicName = s.mic_name || '';
+  }
+  if (s.brightness !== undefined) {
+    document.getElementById('bright-slider').value = s.brightness;
+    document.getElementById('bright-val').textContent = Number(s.brightness).toFixed(2);
+    document.documentElement.style.setProperty('--hud-brightness', s.brightness);
+  }
+  if (s.anim_speed !== undefined) {
+    document.getElementById('speed-slider').value = s.anim_speed;
+    document.getElementById('speed-val').textContent = Number(s.anim_speed).toFixed(1);
+    document.documentElement.style.setProperty('--anim-speed', s.anim_speed);
+  }
+  if (window.ThemeCustomizer && s.ui_customization) {
+    ThemeCustomizer.loadInitial(s.ui_customization, cfg => {
+      if (api() && api().save_ui_customization) api().save_ui_customization(cfg);
+    });
+  }
+  highlightProvider(s.provider || 'auto');
+}
+
+function switchMainView(name) {
+  document.querySelectorAll('.view-pane').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  const pane = document.getElementById('view-' + name);
+  const tab = document.getElementById('tab-' + name);
+  if (pane) pane.classList.add('active');
+  if (tab) tab.classList.add('active');
+  if (name === 'comms') {
+    refreshMailSafe();
+    if (api() && api().get_phone_state) api().get_phone_state();
+  }
+  if (name === 'games' && api() && api().get_games_and_norton_state) api().get_games_and_norton_state();
+}
+
+function openModal(name) {
+  closeModals();
+  const m = document.getElementById('modal-' + name);
+  if (m) m.classList.add('open');
+  if (name === 'optimizer' && api() && api().run_optimizer) api().run_optimizer();
+  if (name === 'accounts' && api() && api().get_accounts_state) api().get_accounts_state();
+  if (name === 'settings' && typeof refreshMicrophonesList === 'function') refreshMicrophonesList();
+  if (name === 'settings' && typeof spOnOpen === 'function') spOnOpen();
+}
+
+function closeModals() {
+  document.querySelectorAll('.modal-bg').forEach(m => m.classList.remove('open'));
+}
+
+function updateTelemetry(t) {
+  if (!t) return;
+  document.getElementById('ov-cpu').textContent = t.cpu + '%';
+  document.getElementById('ov-ram').textContent = t.ram + '%';
+  document.getElementById('ov-up').textContent = t.uptime;
+  document.getElementById('bot-engine').textContent = `MOTOR: ${t.device} · ${t.model} (${t.provider})`;
+  document.getElementById('at-engine').textContent = `${t.device} · ${t.model}`;
+}
+
+function setStats(st) {
+  if (!st) return;
+  document.getElementById('ov-disk').textContent = st.disk + '%';
+  if (st.gpu && st.gpu.available) {
+    document.getElementById('ov-gpu').textContent = `${st.gpu.util_pct}% (${st.gpu.temp_c}°C)`;
+  }
+}
+
+function setForecast() {}
+
+function setWeather(w) {
+  if (w && w.temp) document.getElementById('bot-weather').textContent = `${w.city || 'Tiempo'}: ${w.temp} (${w.desc})`;
+}
+
+function setCoreStatus(txt) {
+  document.getElementById('core-status').textContent = txt;
+  const u = String(txt || '').toUpperCase();
+  ['ps-listen', 'ps-think', 'ps-plan', 'ps-exec'].forEach(id => document.getElementById(id).classList.remove('active'));
+  if (u.includes('THINK')) document.getElementById('ps-think').classList.add('active');
+  else if (u.includes('PLAN')) document.getElementById('ps-plan').classList.add('active');
+  else if (u.includes('EXEC')) document.getElementById('ps-exec').classList.add('active');
+  else document.getElementById('ps-listen').classList.add('active');
+}
+
+function updatePipelineStep(key, status, detail) {
+  if (status === 'active' && detail) {
+    document.getElementById('at-status-line').textContent = `STATUS: ${detail.toUpperCase()}`;
+  } else if (status === 'idle' || status === 'done') {
+    document.getElementById('at-status-line').textContent = 'STATUS: READY FOR ACADEMIC WORKFLOW';
+  }
+}
+
+function onWakeDetected() {
+  document.getElementById('reactor-core-pulse').style.transform = 'scale(1.18)';
+}
+
+function setAssistantAnswer(txt) {
+  document.getElementById('core-answer').textContent = txt;
+}
+
+function setLevel(db) {
+  const n = Math.max(0, Math.min(1, (db + 60) / 60));
+  document.getElementById('reactor-core-pulse').style.transform = `scale(${(1 + n * 0.16).toFixed(3)})`;
+}
+
+function setScore(sc) {
+  const c = Math.max(0, Math.min(1, sc));
+  document.getElementById('wake-arc').setAttribute('stroke-dasharray', `${(c * 100).toFixed(1)} 100`);
+}
+
+function setSpec(arr) {
+  lastWaveSpec = Array.isArray(arr) ? arr : [];
+  const cv = document.getElementById('wave-canvas');
+  const ctx = cv.getContext('2d');
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  if (!arr || !arr.length) return;
+  ctx.fillStyle = getComputedStyle(document.body).getPropertyValue('--cyan').trim() || '#22d3ee';
+  const w = cv.width / arr.length;
+  for (let i = 0; i < arr.length; i++) {
+    const h = Math.max(2, arr[i] * cv.height);
+    ctx.fillRect(i * w + 2, (cv.height - h) / 2, Math.max(2, w - 4), h);
+  }
+}
+
+function appendLogLine(line) {
+  const box = document.getElementById('log-box');
+  const d = document.createElement('div');
+  d.textContent = line;
+  box.appendChild(d);
+  while (box.children.length > 75) box.removeChild(box.firstChild);
+  box.scrollTop = box.scrollHeight;
+}
+
+function addVoiceCommandHistory(txt) {
+  const box = document.getElementById('voice-hist');
+  const d = document.createElement('div');
+  d.className = 'sched-item';
+  d.textContent = '> ' + txt;
+  box.prepend(d);
+  while (box.children.length > 30) box.removeChild(box.lastChild);
+}
+
+function _refreshAlertsFeed() {
+  const box = document.getElementById('alerts-list');
+  const items = [];
+  runtimeAlerts.slice(0, 5).forEach(a => {
+    items.push(`<div class="alert-box"><b>[${escHtml(a.tag)}] ${escHtml(a.title)}</b><span>${escHtml(a.sub)}</span></div>`);
+  });
+  moodleNotices.slice(0, 6).forEach((n, idx) => {
+    items.push(`<div class="alert-box" onclick="openNoticeDetail(${idx})"><b>[MOODLE · ${escHtml(n.subject || 'Campus')}] ${escHtml(n.title)}</b><span>${escHtml((n.date || '') + ' · ' + (n.author || 'Aviso'))}</span></div>`);
+  });
+  box.innerHTML = items.join('') || '<span style="color:var(--dim)">Sin avisos pendientes.</span>';
+}
+
+function pushAlert(a) {
+  if (!a) return;
+  runtimeAlerts.unshift(a);
+  if (runtimeAlerts.length > 20) runtimeAlerts.pop();
+  _refreshAlertsFeed();
+}
+
+function renderMoodleNotices(list) {
+  moodleNotices = Array.isArray(list) ? list : [];
+  document.getElementById('notices-count').textContent = String(moodleNotices.length);
+  _refreshAlertsFeed();
+
+  const modalBox = document.getElementById('moodle-notices-modal-list');
+  if (!moodleNotices.length) {
+    modalBox.innerHTML = '<div style="color:var(--dim);padding:12px">No hay avisos descargados todavía. Configura tu cuenta Moodle y pulsa "Sincronizar Ahora".</div>';
+    return;
+  }
+  modalBox.innerHTML = moodleNotices.map((n, idx) => `
+    <div class="cfg-section" style="gap:4px">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <b style="color:var(--cyan)">[${escHtml(n.subject || 'Campus')}] ${escHtml(n.title)}</b>
+        <span style="font-size:10px;color:var(--dim)">${escHtml(n.date || '')} · ${escHtml(n.author || '')}</span>
+      </div>
+      <div style="white-space:pre-wrap;color:var(--text);font-size:11px;user-select:text">${escHtml(n.body || '')}</div>
+      ${n.url ? `<div><button class="mini-btn" onclick="openNoticeUrl(${idx})">Abrir en Moodle</button></div>` : ''}
+    </div>
+  `).join('');
+}
+
+function openNoticeDetail(idx) {
+  openModal('notices');
+}
+
+function openNoticeUrl(idx) {
+  const n = moodleNotices[idx];
+  if (n && n.url && api() && api().open_task_attachment) {
+    api().open_task_attachment(n.url, n.title || 'Aviso', '');
+  }
+}
+
+function ensureSubjectOption(subj) {
+  if (!subj) return;
+  const sel = document.getElementById('nt-subj');
+  const exists = Array.from(sel.options).some(o => o.value.toLowerCase() === subj.toLowerCase());
+  if (!exists) {
+    const opt = document.createElement('option');
+    opt.value = subj;
+    opt.textContent = subj;
+    sel.appendChild(opt);
+  }
+}
+
+function _resetSelectedTaskStage() {
+  selectedTask = null;
+  currentAttachments = [];
+  document.getElementById('active-task-title').textContent = 'ACTIVIDAD MOODLE ACTIVA';
+  document.getElementById('active-task-sub').textContent = 'SIN TAREAS PENDIENTES';
+  document.getElementById('at-subj').textContent = '---';
+  document.getElementById('at-date').textContent = '---';
+  document.getElementById('at-kind').textContent = '---';
+  document.getElementById('at-desc').textContent = 'No hay actividades pendientes. Añade una nueva tarea o sincroniza tu cuenta de Moodle.';
+  document.getElementById('at-attachments').innerHTML = '';
+}
+
+function renderAgenda(payload) {
+  const cal = (payload && payload.calendar) || [];
+  const ag = (payload && payload.agenda) || [];
+  allAgendaItems = [...cal, ...ag];
+
+  allAgendaItems.forEach(it => {
+    if (it.subject) ensureSubjectOption(it.subject);
+  });
+
+  document.getElementById('sched-list').innerHTML = allAgendaItems.slice(0, 6).map((it, idx) => `
+    <div class="sched-item" style="cursor:pointer" onclick="selectTaskByIndex(${idx})">
+      <span>${escHtml((it.title || it.text || '').slice(0, 26))}</span>
+      <b style="color:var(--cyan)">${escHtml(it.due_date || it.date || '')}</b>
+    </div>
+  `).join('') || '<span style="color:var(--dim)">Sin eventos próximos.</span>';
+
+  document.getElementById('active-tasks-list').innerHTML = allAgendaItems.map((it, idx) => {
+    const isSel = selectedTask && ((selectedTask.id && it.id === selectedTask.id) || selectedTask === it);
+    const due = it.due_date || it.date || 'Sin fecha';
+    return `
+      <div class="task-prog-item ${isSel ? 'selected' : ''}" onclick="selectTaskByIndex(${idx})">
+        <div class="task-top">
+          <b>${escHtml(it.title || it.text)}</b>
+          <span style="color:var(--cyan);font-size:10px">${escHtml(due)}</span>
+        </div>
+        <small style="color:var(--sub)">${escHtml(it.subject || it.source || 'General')} · ${escHtml(it.kind || 'tarea')}</small>
+        <div class="prog-bar"><div class="prog-fill" style="width:${it.source === 'moodle' ? '60%' : '30%'}"></div></div>
+        <div class="task-actions" onclick="event.stopPropagation()">
+          <button class="mini-btn ok" title="Marcar completada" onclick="completeTaskByIndex(${idx})">✓ Hecha</button>
+          <button class="mini-btn" onclick="editTaskByIndex(${idx})">Editar</button>
+          <button class="mini-btn danger" onclick="deleteTaskByIndex(${idx})">Borrar</button>
+        </div>
+      </div>
+    `;
+  }).join('') || '<span style="color:var(--dim)">No hay tareas pendientes.</span>';
+
+  if (allAgendaItems.length) {
+    const foundIdx = selectedTask
+      ? allAgendaItems.findIndex(x => (selectedTask.id && x.id === selectedTask.id) || x === selectedTask)
+      : 0;
+    selectTaskByIndex(foundIdx >= 0 ? foundIdx : 0);
+  } else {
+    _resetSelectedTaskStage();
+  }
+}
+
+function selectTaskByIndex(idx) {
+  const it = allAgendaItems[idx];
+  if (!it) return;
+  selectedTask = it;
+
+  document.querySelectorAll('#active-tasks-list .task-prog-item').forEach((el, i) => {
+    el.classList.toggle('selected', i === idx);
+  });
+
+  const due = it.due_date || it.date || 'Sin fecha';
+  const openDt = it.open_date ? ` (Apertura: ${it.open_date})` : '';
+  const timePart = it.start_time ? ` · ${it.start_time}` : '';
+  document.getElementById('active-task-title').textContent = (it.title || it.text || 'ACTIVIDAD').toUpperCase();
+  document.getElementById('active-task-sub').textContent = `PROCEDENCIA: ${(it.source || 'AGENDA').toUpperCase()}`;
+  document.getElementById('at-subj').textContent = it.subject || 'Sin asignatura';
+  document.getElementById('at-date').textContent = `${due}${timePart}${openDt}`;
+  document.getElementById('at-kind').textContent = `${it.kind || 'tarea'} · ${it.priority || 'media'}`;
+
+  let desc = it.detail || it.description || it.submission_detail || '';
+  if (!desc) {
+    desc = 'Sin descripción adicional registrada. Si procede de Moodle, pulsa "Sincronizar Moodle" con tu usuario y contraseña configurados para traer el enunciado completo y los adjuntos.';
+  }
+  if (it.url) {
+    desc += `\n\nEnlace directo: ${it.url}`;
+  }
+  document.getElementById('at-desc').textContent = desc;
+
+  const atts = Array.isArray(it.attachments) ? it.attachments : [];
+  currentAttachments = atts.map(a => {
+    const name = typeof a === 'string' ? a.split(/[\\/]/).pop() : (a.name || a.filename || 'adjunto');
+    const pathOrUrl = typeof a === 'string' ? a : (a.local_path || a.path || a.url || name);
+    return { name, target: pathOrUrl };
+  });
+  const attBox = document.getElementById('at-attachments');
+  if (currentAttachments.length) {
+    attBox.innerHTML = currentAttachments.map((a, aIdx) =>
+      `<button class="att-chip" onclick="openAttachmentByIdx(${aIdx})">📎 ${escHtml(a.name)}</button>`
+    ).join('');
+  } else {
+    attBox.innerHTML = '';
+  }
+}
+
+function openAttachmentByIdx(aIdx) {
+  const att = currentAttachments[aIdx];
+  if (!att || !api()) return;
+  if (api().open_task_attachment) {
+    api().open_task_attachment(att.target, att.name, selectedTask ? selectedTask.id : '');
+  }
+}
+
+function openNewTaskModal() {
+  document.getElementById('nt-modal-title').textContent = 'AÑADIR ACTIVIDAD A LA AGENDA';
+  document.getElementById('nt-edit-id').value = '';
+  document.getElementById('nt-title').value = '';
+  document.getElementById('nt-date').value = new Date().toISOString().slice(0, 10);
+  document.getElementById('nt-kind').value = 'tarea';
+  document.getElementById('nt-subj').value = '';
+  document.getElementById('nt-prio').value = 'media';
+  document.getElementById('nt-time').value = '';
+  document.getElementById('nt-desc').value = '';
+  openModal('newtask');
+}
+
+function editSelectedTask() {
+  if (!selectedTask) return openNewTaskModal();
+  const idx = allAgendaItems.findIndex(x => (selectedTask.id && x.id === selectedTask.id) || x === selectedTask);
+  if (idx >= 0) editTaskByIndex(idx);
+}
+
+function editTaskByIndex(idx) {
+  const it = allAgendaItems[idx];
+  if (!it) return;
+  if (it.subject) ensureSubjectOption(it.subject);
+
+  document.getElementById('nt-modal-title').textContent = 'EDITAR ACTIVIDAD DE LA AGENDA';
+  document.getElementById('nt-edit-id').value = it.id || '';
+  document.getElementById('nt-title').value = it.title || it.text || '';
+  const rawDate = (it.due_date || it.date || '').slice(0, 10);
+  document.getElementById('nt-date').value = /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : '';
+  document.getElementById('nt-kind').value = it.kind || 'tarea';
+  document.getElementById('nt-subj').value = it.subject || '';
+  document.getElementById('nt-prio').value = it.priority || 'media';
+  document.getElementById('nt-time').value = it.start_time || '';
+  document.getElementById('nt-desc').value = it.detail || it.description || '';
+  openModal('newtask');
+}
+
+function completeTaskByIndex(idx) {
+  const it = allAgendaItems[idx];
+  if (!it || !api() || !api().toggle_agenda_done) return;
+  api().toggle_agenda_done(it.id || '', true);
+}
+
+function deleteTaskByIndex(idx) {
+  const it = allAgendaItems[idx];
+  if (!it) return;
+  const title = it.title || it.text || 'esta tarea';
+  if (!confirm(`¿Borrar "${title}" de la agenda?`)) return;
+
+  if (api() && api().delete_agenda_item) {
+    api().delete_agenda_item(it.id || '', title);
+  }
+}
+
+function submitTaskForm() {
+  const title = document.getElementById('nt-title').value.trim();
+  if (!title) return alert('Indica el título de la actividad.');
+  const editId = document.getElementById('nt-edit-id').value.trim();
+  const date = document.getElementById('nt-date').value;
+  const kind = document.getElementById('nt-kind').value;
+  const subj = document.getElementById('nt-subj').value;
+  const prio = document.getElementById('nt-prio').value;
+  const startTime = document.getElementById('nt-time').value;
+  const desc = document.getElementById('nt-desc').value;
+
+  if (api()) {
+    if (editId && api().update_agenda_item) {
+      api().update_agenda_item(editId, title, date, kind, prio, desc, subj, startTime);
+    } else if (api().add_agenda_item) {
+      api().add_agenda_item(title, date, kind, prio, desc, subj, startTime);
+    }
+  }
+  closeModals();
+}
+
+function syncMoodleFull() {
+  if (!api()) return;
+  if (api().sync_moodle_full) api().sync_moodle_full(selectedTask ? selectedTask.id : '');
+  else if (api().refresh_agenda) api().refresh_agenda();
+}
+
+function openSelectedWorkspace() {
+  if (!api() || !api().prepare_activity_workspace) return;
+  api().prepare_activity_workspace(selectedTask ? selectedTask.id : '');
+}
+
+function quickGenerate(fmt) {
+  if (!api() || !api().generate_activity_work) return;
+  api().generate_activity_work(selectedTask ? selectedTask.id : '', fmt, '');
+}
+
+function generateCustomWork() {
+  if (!api() || !api().generate_activity_work) return;
+  api().generate_activity_work(
+    selectedTask ? selectedTask.id : '',
+    document.getElementById('gen-fmt').value,
+    document.getElementById('gen-instructions').value
+  );
+}
+
+function extractDocSafe() {
+  const p = document.getElementById('doc-path-input').value.trim();
+  if (!p) {
+    document.getElementById('doc-extracted-box').textContent = 'Introduce la ruta de un archivo antes de extraer.';
+    return;
+  }
+  if (api() && api().extract_activity_document) api().extract_activity_document(p);
+}
+
+function renderWorkspaceState(ws) {
+  if (!ws || !ws.workspace) return;
+  document.getElementById('ws-info').textContent = `Carpeta activa: ${ws.workspace.root}`;
+  if (ws.attachments && selectedTask && ws.activity && ws.activity.id === selectedTask.id) {
+    selectedTask.attachments = ws.attachments;
+    const idx = allAgendaItems.findIndex(x => x.id === selectedTask.id);
+    if (idx >= 0) selectTaskByIndex(idx);
+  }
+}
+
+function renderDocExtracted(res) {
+  const box = document.getElementById('doc-extracted-box');
+  if (!res || !res.ok) {
+    box.textContent = (res && res.error) || 'Error extrayendo documento.';
+    return;
+  }
+  box.textContent = `[${res.file} · ${res.method} · ${res.chunks_count} fragmentos]\n\n${res.text}`;
+}
+
+function renderWorkGenerated(res) {
+  const box = document.getElementById('gen-result-box');
+  if (!res) return;
+  box.textContent = res.ok ? `Archivo ${res.format} creado correctamente en:\n${res.path}` : res.error;
+}
+
+function renderApps(apps) {
+  currentApps = Array.isArray(apps) ? apps.slice(0, 6) : [];
+  document.getElementById('apps-strip').innerHTML = currentApps.map((a, idx) =>
+    `<button class="mini-btn" onclick="launchAppByIdx(${idx})">${escHtml(a.name)}</button>`
+  ).join('');
+}
+
+function launchAppByIdx(idx) {
+  const a = currentApps[idx];
+  if (a && api() && api().launch_shortcut) api().launch_shortcut(a.name);
+}
+
+function renderChannels(list) {
+  currentChannels = Array.isArray(list) ? list : [];
+  const box = document.getElementById('channels-list');
+  if (!box) return;
+  box.innerHTML = currentChannels.map((ch, idx) => `
+    <div class="sched-item">
+      <span><b>[${escHtml(ch.kind)}]</b> ${escHtml(ch.name)}</span>
+      <div class="f-row">
+        <button class="mini-btn" onclick="openChannelByIdx(${idx})">Abrir</button>
+        <button class="mini-btn danger" onclick="deleteChannelByIdx(${idx})">X</button>
+      </div>
+    </div>
+  `).join('') || '<span style="color:var(--dim)">Sin canales guardados.</span>';
+}
+
+function addSavedChannel() {
+  const n = document.getElementById('ch-name').value.trim();
+  const k = document.getElementById('ch-kind').value;
+  const u = document.getElementById('ch-url').value.trim();
+  if (!n || !u || !api() || !api().add_channel) return;
+  api().add_channel(n, k, u);
+  document.getElementById('ch-name').value = '';
+  document.getElementById('ch-url').value = '';
+}
+
+function openChannelByIdx(idx) {
+  const ch = currentChannels[idx];
+  if (ch && api() && api().open_channel) api().open_channel(ch.url);
+}
+
+function deleteChannelByIdx(idx) {
+  const ch = currentChannels[idx];
+  if (ch && api() && api().delete_channel) api().delete_channel(ch.kind, ch.name);
+}
+
+function selectProvider(p) {
+  highlightProvider(p);
+  if (api() && api().set_ai_provider) api().set_ai_provider(p);
+}
+
+function highlightProvider(p) {
+  ['auto', 'local', 'chatgpt', 'gemini', 'claude'].forEach(k => {
+    const el = document.getElementById('llm-' + k);
+    if (el) el.classList.toggle('selected', k === String(p || '').toLowerCase());
+  });
+}
+
+function refreshMailSafe() {
+  if (api() && api().refresh_mail_inbox) api().refresh_mail_inbox();
+}
+
+function renderPhoneState(st) {
+  if (!st) return;
+  if (st.user_phone !== undefined) document.getElementById('ph-user-number').value = st.user_phone || '';
+  if (st.user_alias !== undefined) document.getElementById('ph-user-alias').value = st.user_alias || 'Propietario';
+  if (st.mobile_port) document.getElementById('ph-port').value = st.mobile_port;
+  if (st.bridge_url) {
+    document.getElementById('ph-bridge-url').textContent = `Puente Móvil Activo: ${st.bridge_url}`;
+  }
+  if (st.token) {
+    document.getElementById('ph-token-field').value = st.token;
+  }
+  if (st.feedback) {
+    const fb = document.getElementById('ph-feedback');
+    fb.className = 'acc-status ' + (st.ok === false ? 'err' : 'ok');
+    fb.textContent = st.feedback;
+  }
+  const phBadge = document.getElementById('st-phone');
+  if (phBadge) {
+    phBadge.textContent = st.user_phone ? 'Linked ●' : 'Active ●';
+    phBadge.className = 'badge-on';
+  }
+}
+
+function savePhoneSettings() {
+  const fb = document.getElementById('ph-feedback');
+  const num = document.getElementById('ph-user-number').value.trim();
+  const alias = document.getElementById('ph-user-alias').value.trim() || 'Mi móvil';
+  const port = parseInt(document.getElementById('ph-port').value || '8765', 10);
+  if (num && num.replace(/\D/g, '').length < 6) {
+    fb.className = 'acc-status err';
+    fb.textContent = 'El número de teléfono no es válido (mínimo 6 dígitos).';
+    return;
+  }
+  if (!api() || !api().save_phone_account) {
+    fb.className = 'acc-status err';
+    fb.textContent = 'Solo disponible en la aplicación de escritorio.';
+    return;
+  }
+  Promise.resolve(api().save_phone_account(num, alias, port)).then(r => {
+    if (!r) return;
+    fb.className = 'acc-status ' + (r.ok ? 'ok' : 'err');
+    fb.textContent = r.message || '';
+    if (r.state) renderPhoneState(r.state);
+  });
+}
+
+function renderContacts(list) {
+  currentContacts = Array.isArray(list) ? list : [];
+  document.getElementById('contacts-box').innerHTML = currentContacts.map((c, idx) => `
+    <div class="sched-item">
+      <span><b>${escHtml(c.name)}</b>${c.email ? ' · ' + escHtml(c.email) : ''}${c.phone ? ' · 📞 ' + escHtml(c.phone) : ''}</span>
+      <div class="f-row">
+        ${c.phone ? `<button class="mini-btn ok" title="Preparar WhatsApp" onclick="quickWhatsAppContact(${idx})">WA</button>` : ''}
+        ${c.email ? `<button class="mini-btn" title="Redactar correo" onclick="quickEmailContact(${idx})">@</button>` : ''}
+        <button class="mini-btn" onclick="editContactByIdx(${idx})">Editar</button>
+        <button class="mini-btn danger" onclick="deleteContactByIdx(${idx})">X</button>
+      </div>
+    </div>
+  `).join('') || '<span style="color:var(--dim)">No hay contactos guardados todavía.</span>';
+
+  const sel = document.getElementById('em-contact-pick');
+  sel.innerHTML = '<option value="">+ Añadir desde contactos</option>' +
+    currentContacts.filter(c => c.email).map((c, i) => `<option value="${escHtml(c.email)}">${escHtml(c.name)} (${escHtml(c.email)})</option>`).join('');
+}
+
+function renderContactFeedback(res) {
+  if (!res) return;
+  const fb = document.getElementById('ct-feedback');
+  fb.style.color = res.ok ? 'var(--ok)' : 'var(--err)';
+  fb.textContent = res.message || '';
+}
+
+function saveNewContact() {
+  if (!api() || !api().save_contact) return;
+  const name = document.getElementById('ct-name').value.trim();
+  const email = document.getElementById('ct-email').value.trim();
+  const phone = document.getElementById('ct-phone').value.trim();
+  if (!name) {
+    renderContactFeedback({ ok: false, message: 'Escribe el nombre del contacto antes de guardar.' });
+    return;
+  }
+  api().save_contact(name, email, 'Agenda', '', phone);
+  document.getElementById('ct-name').value = '';
+  document.getElementById('ct-email').value = '';
+  document.getElementById('ct-phone').value = '';
+}
+
+function editContactByIdx(idx) {
+  const c = currentContacts[idx];
+  if (!c) return;
+  document.getElementById('ct-name').value = c.name || '';
+  document.getElementById('ct-email').value = c.email || '';
+  document.getElementById('ct-phone').value = c.phone || '';
+  renderContactFeedback({ ok: true, message: `Editando contacto '${c.name}'. Modifica los campos y pulsa Guardar Contacto.` });
+}
+
+function deleteContactByIdx(idx) {
+  const c = currentContacts[idx];
+  if (!c || !api() || !api().remove_contact) return;
+  if (!confirm(`¿Eliminar a "${c.name}" de tus contactos?`)) return;
+  api().remove_contact(c.name);
+}
+
+function quickWhatsAppContact(idx) {
+  const c = currentContacts[idx];
+  if (!c) return;
+  document.getElementById('wa-target').value = c.phone || c.name;
+  document.getElementById('wa-msg').focus();
+}
+
+function quickEmailContact(idx) {
+  const c = currentContacts[idx];
+  if (!c || !c.email) return;
+  document.getElementById('em-to').value = c.email;
+  openModal('compose');
+}
+
+function pickComposeContact(selEl) {
+  if (!selEl.value) return;
+  const cur = document.getElementById('em-to').value.trim();
+  document.getElementById('em-to').value = cur ? (cur + ', ' + selEl.value) : selEl.value;
+  selEl.value = '';
+}
+
+function confirmSendEmail() {
+  const to = document.getElementById('em-to').value.trim();
+  const subj = document.getElementById('em-subj').value.trim();
+  const body = document.getElementById('em-body').value;
+  const att = document.getElementById('em-att').value.trim();
+  if (!to) return alert('Indica al menos un destinatario.');
+  if (!confirm(`CONFIRMAR ENVÍO DE CORREO:\n\nPara: ${to}\nAsunto: ${subj || '(Sin asunto)'}\nAdjunto: ${att || 'Ninguno'}\n\n¿Deseas enviarlo ahora?`)) return;
+  if (api() && api().send_email_confirmed) api().send_email_confirmed(to, subj, body, att);
+}
+
+function onMailSentResult(res) {
+  if (!res) return;
+  alert(res.message);
+  if (res.ok) {
+    document.getElementById('em-subj').value = '';
+    document.getElementById('em-body').value = '';
+    document.getElementById('em-att').value = '';
+    closeModals();
+  }
+}
+
+function renderMailList(res) {
+  const st = document.getElementById('mail-status');
+  const box = document.getElementById('mail-list');
+  const badge = document.getElementById('st-mail');
+  if (!res || !res.ok) {
+    st.style.color = 'var(--warn)';
+    st.textContent = (res && res.error) || 'No se pudo conectar al correo. Revisa "Cuenta de Correo".';
+    if (badge) { badge.textContent = 'Offline ●'; badge.className = 'badge-off'; }
+    box.innerHTML = '';
+    currentMails = [];
+    return;
+  }
+  if (badge) { badge.textContent = 'Online ●'; badge.className = 'badge-on'; }
+  currentMails = Array.isArray(res.messages) ? res.messages : [];
+  st.style.color = 'var(--ok)';
+  st.textContent = `Conectado · ${currentMails.length} correos recientes.`;
+  box.innerHTML = currentMails.map((m, idx) => `
+    <div class="task-prog-item" onclick="openMailByIdx(${idx})">
+      <b>${escHtml(m.subject)}</b>
+      <small style="color:var(--cyan)">${escHtml(m.from)}</small>
+      <small style="color:var(--dim);font-size:9px">${escHtml(m.date || '')}</small>
+    </div>
+  `).join('') || '<span style="color:var(--dim)">Bandeja vacía.</span>';
+}
+
+function openMailByIdx(idx) {
+  const m = currentMails[idx];
+  if (m && api() && api().read_mail_message) api().read_mail_message(m.id);
+}
+
+function renderMailDetail(msg) {
+  if (!msg) return;
+  const bar = document.getElementById('mail-proposal-bar');
+  if (msg.agenda_proposal) {
+    pendingMailProposal = msg.agenda_proposal;
+    document.getElementById('mail-proposal-txt').textContent =
+      `Detectado posible ${msg.agenda_proposal.kind} para el ${msg.agenda_proposal.date}: "${msg.agenda_proposal.title}"`;
+    bar.style.display = 'flex';
+  } else {
+    pendingMailProposal = null;
+    bar.style.display = 'none';
+  }
+  document.getElementById('mail-viewer').textContent =
+    `DE: ${msg.from || ''}\nASUNTO: ${msg.subject || ''}\nFECHA: ${msg.date || ''}\n──────────────────────────────────\n\n${msg.body || ''}`;
+}
+
+function acceptMailProposal() {
+  if (!pendingMailProposal || !api() || !api().add_agenda_item) return;
+  api().add_agenda_item(
+    pendingMailProposal.title,
+    pendingMailProposal.date,
+    pendingMailProposal.kind,
+    'alta',
+    'Añadido desde correo electrónico.',
+    '',
+    ''
+  );
+  document.getElementById('mail-proposal-bar').style.display = 'none';
+  pendingMailProposal = null;
+}
+
+function confirmWhatsApp() {
+  const target = document.getElementById('wa-target').value.trim();
+  const msg = document.getElementById('wa-msg').value.trim();
+  if (!target) {
+    renderContactFeedback({ ok: false, message: 'Indica un contacto o número de teléfono para WhatsApp.' });
+    return;
+  }
+  if (!msg) {
+    renderContactFeedback({ ok: false, message: 'Escribe el mensaje para WhatsApp.' });
+    return;
+  }
+  if (!confirm(`Confirmar apertura de mensaje WhatsApp para ${target}:\n\n"${msg}"`)) return;
+  if (api() && api().send_whatsapp_confirmed) api().send_whatsapp_confirmed(target, msg);
+}
+
+function searchGameStore() {
+  const q = document.getElementById('game-search-inp').value.trim();
+  const p = document.getElementById('game-plat').value;
+  if (api() && api().game_action) api().game_action('search', p, q);
+}
+
+function renderGamesAndNorton(st) {
+  if (!st) return;
+  const p = st.platforms || {};
+  const drives = (st.drives || []).map(d => `${d.drive} ${d.free_gb} GB libres`).join(' · ');
+  document.getElementById('platforms-box').textContent =
+    `Steam: ${p.steam_installed ? 'Instalado' : 'No detectado'} | Epic: ${p.epic_installed ? 'Instalado' : 'No detectado'} | Unidades: ${drives}`;
+  currentGames = Array.isArray(st.games) ? st.games : [];
+  document.getElementById('games-list').innerHTML = currentGames.map((g, idx) => `
+    <div class="sched-item">
+      <span><b>[${escHtml(g.platform)}]</b> ${escHtml(g.name)} (${escHtml(g.size_gb)} GB · ${escHtml(g.drive)})</span>
+      <button class="mini-btn" onclick="installGameByIdx(${idx})">Instalar / Verificar</button>
+    </div>
+  `).join('') || '<span style="color:var(--dim)">No se detectaron juegos instalados localmente.</span>';
+
+  const n = st.norton || {};
+  document.getElementById('norton-box').textContent = n.installed
+    ? `Norton detectado (${n.service_running ? 'Servicio activo' : 'Ejecutable local listo'}).`
+    : 'Norton no detectado en el sistema.';
+}
+
+function installGameByIdx(idx) {
+  const g = currentGames[idx];
+  if (!g || !api() || !api().game_action) return;
+  if (!confirm(`¿Iniciar asistente oficial de instalación para "${g.name}"?`)) return;
+  api().game_action('install', String(g.platform || 'steam').toLowerCase(), String(g.id || g.name));
+}
+
+function renderOptimizer(diag) {
+  if (!diag) return;
+  document.getElementById('opt-report').textContent =
+    `${diag.spoken_summary}\n\nCPU: ${diag.cpu_pct}% | RAM: ${diag.ram_used_gb}/${diag.ram_total_gb} GB (${diag.ram_pct}%) | Disco ${diag.drive}: ${diag.disk_free_gb} GB libres\n\nRecomendaciones:\n- ` +
+    (diag.recommendations || []).join('\n- ');
+}
+
+function renderMobileInfo(info) {
+  if (!info) return;
+  const urlBase = info.url || `http://127.0.0.1:${info.port}`;
+  document.getElementById('mobile-token-box').textContent =
+    `Panel Web Teléfono: ${urlBase}  |  API: ${urlBase}/api/command  |  Bearer Token: ${info.token}`;
+}
+
+function applyMuteState(flag) {
+  isMuted = !!flag;
+  const btn = document.getElementById('emerg-btn');
+  btn.classList.toggle('active', isMuted);
+  btn.textContent = isMuted ? 'REACTIVATE JARVIS (UNMUTE)' : 'EMERGENCY STOP (MUTE)';
+  document.getElementById('r-tri').setAttribute('stroke', isMuted ? '#ef4444' : 'var(--accent)');
+  if (isMuted) {
+    if (window.speechSynthesis) {
+      try { window.speechSynthesis.cancel(); } catch (e) {}
+    }
+    if (typeof WebMicBridge !== 'undefined' && WebMicBridge.running) {
+      WebMicBridge.stop();
+    }
+  }
+}
+
+function toggleMute() {
+  if (api() && api().set_muted) api().set_muted(!isMuted);
+}
+
+function unwrapApiPayload(raw) {
+  if (raw && typeof raw === 'object' && 'ok' in raw && 'result' in raw) {
+    return raw.result;
+  }
+  return raw;
+}
+
+async function populateBrowserMicsInSelect(sel, keepValue) {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+  try {
+    const devs = await navigator.mediaDevices.enumerateDevices();
+    const audioIns = devs.filter(d => d.kind === 'audioinput');
+    audioIns.forEach((d, idx) => {
+      const idVal = 'web:' + (d.deviceId || 'default');
+      if (Array.from(sel.options).some(o => o.value === idVal)) return;
+      const opt = document.createElement('option');
+      opt.value = idVal;
+      opt.textContent = (d.label || `Micrófono del navegador #${idx + 1}`) + ' (Web Audio)';
+      sel.appendChild(opt);
+    });
+    if (keepValue && Array.from(sel.options).some(o => o.value === keepValue)) {
+      sel.value = keepValue;
+    }
+  } catch (e) {}
+}
+
+function renderMicList(data) {
+  const sel = document.getElementById('mic-select');
+  if (!sel) return;
+  if (data && typeof data.active_backend === 'boolean') {
+    backendMicActive = data.active_backend;
+  }
+  if (data && data.selected !== undefined) {
+    selectedMicName = data.selected || '';
+  }
+
+  const prevVal = selectedWebDeviceId ? ('web:' + selectedWebDeviceId) : (selectedMicName || 'auto');
+  sel.innerHTML = '<option value="auto">Automático (Micrófono predeterminado del PC/MacBook)</option>';
+
+  const devices = (data && Array.isArray(data.devices)) ? data.devices : [];
+  devices.forEach(d => {
+    const opt = document.createElement('option');
+    opt.value = d.name;
+    const khz = Math.round((d.samplerate || 48000) / 1000);
+    opt.textContent = `${d.name} (${khz} kHz)${d.is_default ? ' · Predeterminado' : ''}`;
+    sel.appendChild(opt);
+  });
+
+  if (selectedMicName) {
+    const match = Array.from(sel.options).find(o => o.value.toLowerCase().includes(selectedMicName.toLowerCase()));
+    if (match) sel.value = match.value;
+  }
+
+  if (!backendMicActive) {
+    populateBrowserMicsInSelect(sel, prevVal);
+  }
+}
+
+function renderMicTestResult(res) {
+  const st = document.getElementById('mic-test-status');
+  if (!st || !res) return;
+  st.style.color = res.ok ? 'var(--ok)' : 'var(--warn)';
+  st.textContent = res.message || '';
+}
+
+function refreshMicrophonesList() {
+  if (api() && api().list_microphones) {
+    api().list_microphones();
+  } else {
+    renderMicList({ devices: [], selected: '', active_backend: false });
+  }
+}
+
+function onMicSelectChange(val) {
+  const st = document.getElementById('mic-test-status');
+  if (val && val.startsWith('web:')) {
+    selectedWebDeviceId = val.slice(4);
+    if (st) {
+      st.style.color = 'var(--ok)';
+      st.textContent = 'Micrófono del navegador seleccionado. Pulsa "Probar Micrófono (3s)" o "🎙️ Hablar".';
+    }
+    if (WebMicBridge.running) {
+      WebMicBridge.restartAudioStream();
+    }
+    return;
+  }
+  selectedWebDeviceId = '';
+  selectedMicName = val === 'auto' ? '' : val;
+  if (api() && api().set_microphone) {
+    api().set_microphone(val);
+    if (st) {
+      st.style.color = 'var(--ok)';
+      st.textContent = 'Cambiando micrófono activo en tiempo real...';
+    }
+  }
+}
+
+async function testMicFromUi() {
+  const st = document.getElementById('mic-test-status');
+  if (st) {
+    st.style.color = 'var(--accent-text)';
+    st.textContent = 'Habla ahora en voz normal durante 3 segundos para comprobar tu micrófono...';
+  }
+
+  if (backendMicActive && api() && api().test_microphone) {
+    api().test_microphone();
+    return;
+  }
+
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    renderMicTestResult({
+      ok: false,
+      message: 'El navegador bloqueó el acceso al micrófono (requiere permiso de micrófono o ejecutar jarvis.py en tu Mac/PC).'
+    });
+    return;
+  }
+
+  let stream = null;
+  let ctx = null;
+  try {
+    const audioConstraints = {
+      echoCancellation: true,
+      noiseSuppression: true,
+      autoGainControl: true
+    };
+    if (selectedWebDeviceId && selectedWebDeviceId !== 'default') {
+      audioConstraints.deviceId = { exact: selectedWebDeviceId };
+    }
+    stream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints });
+    const sel = document.getElementById('mic-select');
+    if (sel) await populateBrowserMicsInSelect(sel, selectedWebDeviceId ? ('web:' + selectedWebDeviceId) : 'auto');
+
+    const track = stream.getAudioTracks()[0];
+    const label = (track && track.label) || 'Micrófono del equipo';
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    ctx = new AudioCtx();
+    if (ctx.state === 'suspended') await ctx.resume();
+    const src = ctx.createMediaStreamSource(stream);
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 256;
+    src.connect(analyser);
+
+    const buf = new Float32Array(analyser.fftSize);
+    const freq = new Uint8Array(analyser.frequencyBinCount);
+    let peakDb = -90;
+    const t0 = performance.now();
+
+    while (performance.now() - t0 < 2600) {
+      analyser.getFloatTimeDomainData(buf);
+      analyser.getByteFrequencyData(freq);
+      let sum = 0;
+      for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
+      const rms = Math.sqrt(sum / buf.length) + 1e-9;
+      const db = 20 * Math.log10(Math.min(1, rms * 2.4));
+      if (db > peakDb) peakDb = db;
+      setLevel(db);
+      const bins = [];
+      for (let b = 0; b < 16; b++) bins.push(Math.min(1, (freq[b * 3] || 0) / 210));
+      setSpec(bins);
+      await new Promise(r => setTimeout(r, 60));
+    }
+
+    if (peakDb < -54) {
+      renderMicTestResult({
+        ok: false,
+        message: `Micrófono "${label}" conectado, pero la señal es muy baja (${peakDb.toFixed(1)} dB). Comprueba que no esté silenciado en Ajustes del Sistema.`
+      });
+    } else {
+      renderMicTestResult({
+        ok: true,
+        message: `Micrófono "${label}" funcionando perfectamente (pico ${peakDb.toFixed(1)} dB). Ya puedes pulsar "🎙️ Hablar".`
+      });
+    }
+  } catch (err) {
+    renderMicTestResult({
+      ok: false,
+      message: `Permiso de micrófono denegado o no disponible (${err && err.message ? err.message : err}). Activa el permiso del navegador o ejecuta jarvis.py en local.`
+    });
+  } finally {
+    if (ctx) { try { await ctx.close(); } catch (e) {} }
+    if (stream) { stream.getTracks().forEach(t => t.stop()); }
+  }
+}
+
+const WebMicBridge = {
+  running: false,
+  sessionActive: false,
+  isSpeaking: false,
+  recognition: null,
+  stream: null,
+  audioCtx: null,
+  analyser: null,
+  rafId: null,
+  silenceTimer: null,
+  SILENCE_MS: 10000,
+
+  normText(s) {
+    return String(s || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .trim();
+  },
+
+  extractWake(raw) {
+    const clean = String(raw || '').trim();
+    const low = this.normText(clean);
+    const re = /^(?:(?:oye|hey|ey|hola|ok|buenas|dime|escucha)\s+)?(?:jarvis|yarvis|harvis|llarvis|charvis|jarvi|yarvi|harvi|arvis)\b[\s,.:;!?-]*/i;
+    const m = low.match(re);
+    if (m) {
+      return { woke: true, cmd: clean.slice(m[0].length).trim() };
+    }
+    const idx = low.search(/\b(?:jarvis|yarvis|harvis|jarvi|yarvi)\b/);
+    if (idx >= 0) {
+      const after = clean.slice(idx).replace(/^[a-zA-ZáéíóúÁÉÍÓÚñÑ]+[\s,.:;!?-]*/, '').trim();
+      return { woke: true, cmd: after };
+    }
+    return { woke: false, cmd: clean };
+  },
+
+  updateButtonUi() {
+    const btn = document.getElementById('ptt-btn');
+    if (!btn) return;
+    btn.classList.remove('listening', 'standby');
+    if (!this.running) {
+      btn.textContent = '🎙️ Hablar';
+    } else if (this.sessionActive) {
+      btn.classList.add('listening');
+      btn.textContent = '🎙️ Escuchando...';
+    } else {
+      btn.classList.add('standby');
+      btn.textContent = '🎙️ En espera ("Jarvis")';
+    }
+  },
+
+  armSilenceTimeout() {
+    clearTimeout(this.silenceTimer);
+    if (!this.running || !this.sessionActive) return;
+    this.silenceTimer = setTimeout(() => {
+      if (!this.running || this.isSpeaking) return;
+      this.sessionActive = false;
+      this.updateButtonUi();
+      setScore(0);
+      setCoreStatus('STANDBY · DI "JARVIS" O PULSA 🎙️');
+      appendLogLine('Sesión de voz en espera tras 10s de silencio (di "Jarvis" o pulsa 🎙️ Hablar).');
+    }, this.SILENCE_MS);
+  },
+
+  async startAudioMeter() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+    const constraints = {
+      echoCancellation: true,
+      noiseSuppression: true,
+      autoGainControl: true
+    };
+    if (selectedWebDeviceId && selectedWebDeviceId !== 'default') {
+      constraints.deviceId = { exact: selectedWebDeviceId };
+    }
+    this.stream = await navigator.mediaDevices.getUserMedia({ audio: constraints });
+    const sel = document.getElementById('mic-select');
+    if (sel) populateBrowserMicsInSelect(sel, selectedWebDeviceId ? ('web:' + selectedWebDeviceId) : 'auto');
+
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    this.audioCtx = new AudioCtx();
+    if (this.audioCtx.state === 'suspended') await this.audioCtx.resume();
+    const src = this.audioCtx.createMediaStreamSource(this.stream);
+    this.analyser = this.audioCtx.createAnalyser();
+    this.analyser.fftSize = 256;
+    src.connect(this.analyser);
+
+    const timeBuf = new Float32Array(this.analyser.fftSize);
+    const freqBuf = new Uint8Array(this.analyser.frequencyBinCount);
+    let lastDraw = 0;
+
+    const loop = (ts) => {
+      if (!this.running || !this.analyser) return;
+      if (ts - lastDraw >= 55 && !this.isSpeaking) {
+        lastDraw = ts;
+        this.analyser.getFloatTimeDomainData(timeBuf);
+        this.analyser.getByteFrequencyData(freqBuf);
+        let sum = 0;
+        for (let i = 0; i < timeBuf.length; i++) sum += timeBuf[i] * timeBuf[i];
+        const rms = Math.sqrt(sum / timeBuf.length) + 1e-9;
+        const db = 20 * Math.log10(Math.min(1, rms * 2.4));
+        setLevel(db);
+        const bins = [];
+        for (let b = 0; b < 16; b++) bins.push(Math.min(1, (freqBuf[b * 3] || 0) / 210));
+        setSpec(bins);
+      }
+      this.rafId = requestAnimationFrame(loop);
+    };
+    this.rafId = requestAnimationFrame(loop);
+  },
+
+  async restartAudioStream() {
+    if (!this.running) return;
+    if (this.rafId) cancelAnimationFrame(this.rafId);
+    if (this.audioCtx) { try { await this.audioCtx.close(); } catch (e) {} this.audioCtx = null; }
+    if (this.stream) { this.stream.getTracks().forEach(t => t.stop()); this.stream = null; }
+    try { await this.startAudioMeter(); } catch (e) {}
+  },
+
+  speakBrowser(text) {
+    return new Promise(resolve => {
+      if (!window.speechSynthesis || isMuted || !text) {
+        resolve();
+        return;
+      }
+      try {
+        window.speechSynthesis.cancel();
+        const utt = new SpeechSynthesisUtterance(text);
+        utt.lang = 'es-ES';
+        utt.rate = 1.03;
+        const voices = window.speechSynthesis.getVoices() || [];
+        const esVoice = voices.find(v => /es[-_]ES/i.test(v.lang)) || voices.find(v => /^es/i.test(v.lang));
+        if (esVoice) utt.voice = esVoice;
+        if (typeof spApplyBrowserVoice === 'function' && spApplyBrowserVoice(utt, voices)) {
+          resolve();
+          return;
+        }
+
+        this.isSpeaking = true;
+        clearTimeout(this.silenceTimer);
+        if (this.recognition) {
+          try { this.recognition.abort(); } catch (e) {}
+        }
+
+        const finish = () => {
+          setTimeout(() => {
+            this.isSpeaking = false;
+            if (this.running && !isMuted && this.recognition) {
+              try { this.recognition.start(); } catch (e) {}
+            }
+            if (this.running && this.sessionActive) {
+              setCoreStatus('LISTENING · ACTIVO (10S SILENCIO)');
+              this.armSilenceTimeout();
+            }
+            resolve();
+          }, 420);
+        };
+
+        utt.onend = finish;
+        utt.onerror = finish;
+        window.speechSynthesis.speak(utt);
+      } catch (e) {
+        this.isSpeaking = false;
+        resolve();
+      }
+    });
+  },
+
+  async handleTranscript(finalText) {
+    const clean = finalText.trim();
+    if (!clean || this.isSpeaking || isMuted) return;
+
+    const wakeInfo = this.extractWake(clean);
+    if (!this.sessionActive) {
+      if (!wakeInfo.woke) return;
+      this.sessionActive = true;
+      onWakeDetected();
+      setScore(1);
+      this.updateButtonUi();
+      if (!wakeInfo.cmd) {
+        setAssistantAnswer('Dime, te escucho.');
+        await this.speakBrowser('Dime');
+        this.armSilenceTimeout();
+        return;
+      }
+    }
+
+    const cmd = wakeInfo.woke ? wakeInfo.cmd : clean;
+    if (!cmd) {
+      this.armSilenceTimeout();
+      return;
+    }
+
+    const lowCmd = this.normText(cmd);
+    if (['gracias jarvis', 'nada mas', 'hasta luego', 'para jarvis', 'descansa'].some(p => lowCmd.includes(p))) {
+      this.sessionActive = false;
+      this.updateButtonUi();
+      setScore(0);
+      setAssistantAnswer('De acuerdo, quedo a la espera.');
+      await this.speakBrowser('De acuerdo, quedo a la espera.');
+      setCoreStatus('STANDBY · DI "JARVIS" O PULSA 🎙️');
+      return;
+    }
+
+    clearTimeout(this.silenceTimer);
+    setCoreStatus('THINKING · PROCESANDO VOZ...');
+    if (smartCommandRoute(cmd)) {
+      addVoiceCommandHistory(cmd);
+      this.armSilenceTimeout();
+      return;
+    }
+
+    if (api() && api().run_command_web_voice) {
+      try {
+        const rawAns = await api().run_command_web_voice(cmd);
+        const ans = String(unwrapApiPayload(rawAns) || '').trim();
+        if (ans) {
+          setAssistantAnswer(ans);
+          setCoreStatus('EXECUTING · RESPONDIENDO...');
+          await this.speakBrowser(ans);
+          return;
+        }
+      } catch (e) {}
+    } else if (api() && api().run_command) {
+      api().run_command(cmd);
+    }
+    this.armSilenceTimeout();
+  },
+
+  async start() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+      setAssistantAnswer('Tu navegador no soporta reconocimiento de voz Web Speech. Abre en Chrome/Edge/Safari o ejecuta jarvis.py directamente en tu Mac/PC.');
+      appendLogLine('Aviso: Web Speech API no disponible en este navegador.');
+      return;
+    }
+
+    try {
+      await this.startAudioMeter();
+    } catch (err) {
+      setAssistantAnswer('Permiso de micrófono bloqueado en el navegador. Concede acceso al micrófono en la barra de direcciones.');
+      appendLogLine('Error abriendo micrófono del navegador: ' + (err && err.message ? err.message : err));
+      return;
+    }
+
+    this.running = true;
+    this.sessionActive = true;
+    onWakeDetected();
+    setScore(1);
+    this.updateButtonUi();
+    setCoreStatus('LISTENING · HABLA AHORA (10S SILENCIO)');
+    appendLogLine('Micrófono activo. Habla directamente sin repetir "Jarvis" (10s de silencio para reposo).');
+
+    const rec = new SR();
+    rec.lang = 'es-ES';
+    rec.continuous = true;
+    rec.interimResults = true;
+    rec.maxAlternatives = 1;
+
+    rec.onresult = (ev) => {
+      if (this.isSpeaking || isMuted) return;
+      let interim = '';
+      let finalChunk = '';
+      for (let i = ev.resultIndex; i < ev.results.length; i++) {
+        const tr = ev.results[i][0].transcript;
+        if (ev.results[i].isFinal) finalChunk += tr + ' ';
+        else interim += tr;
+      }
+      if (interim.trim()) {
+        if (this.sessionActive) {
+          this.armSilenceTimeout();
+          setCoreStatus('LISTENING · "' + interim.trim().slice(0, 38).toUpperCase() + '"');
+        } else if (this.extractWake(interim).woke) {
+          onWakeDetected();
+        }
+      }
+      if (finalChunk.trim()) {
+        this.handleTranscript(finalChunk.trim());
+      }
+    };
+
+    rec.onerror = (ev) => {
+      if (ev && (ev.error === 'not-allowed' || ev.error === 'service-not-allowed')) {
+        appendLogLine('Permiso de micrófono denegado por el navegador.');
+        this.stop();
+      }
+    };
+
+    rec.onend = () => {
+      if (this.running && !this.isSpeaking && !isMuted) {
+        setTimeout(() => {
+          if (this.running && !this.isSpeaking && !isMuted) {
+            try { rec.start(); } catch (e) {}
+          }
+        }, 180);
+      }
+    };
+
+    this.recognition = rec;
+    try { rec.start(); } catch (e) {}
+    this.armSilenceTimeout();
+  },
+
+  stop() {
+    this.running = false;
+    this.sessionActive = false;
+    clearTimeout(this.silenceTimer);
+    if (this.recognition) {
+      const r = this.recognition;
+      this.recognition = null;
+      try { r.onend = null; r.abort(); } catch (e) {}
+    }
+    if (this.rafId) {
+      cancelAnimationFrame(this.rafId);
+      this.rafId = null;
+    }
+    if (this.audioCtx) {
+      try { this.audioCtx.close(); } catch (e) {}
+      this.audioCtx = null;
+      this.analyser = null;
+    }
+    if (this.stream) {
+      this.stream.getTracks().forEach(t => t.stop());
+      this.stream = null;
+    }
+    setScore(0);
+    setLevel(-60);
+    this.updateButtonUi();
+    if (!isMuted) {
+      setCoreStatus('ONLINE · PULSA 🎙️ HABLAR O ESCRIBE TU ORDEN');
+    }
+  },
+
+  async toggle() {
+    if (!this.running) {
+      await this.start();
+    } else if (!this.sessionActive) {
+      this.sessionActive = true;
+      onWakeDetected();
+      setScore(1);
+      this.updateButtonUi();
+      setCoreStatus('LISTENING · HABLA AHORA (10S SILENCIO)');
+      this.armSilenceTimeout();
+    } else {
+      this.stop();
+    }
+  }
+};
+
+async function toggleVoiceCapture() {
+  if (isMuted && api() && api().set_muted) {
+    api().set_muted(false);
+  }
+  if (api() && api().trigger_push_to_talk) {
+    try {
+      const raw = await api().trigger_push_to_talk();
+      const info = unwrapApiPayload(raw);
+      if (info && info.backend_mic) {
+        backendMicActive = true;
+        onWakeDetected();
+        const btn = document.getElementById('ptt-btn');
+        if (btn) {
+          btn.classList.add('listening');
+          btn.textContent = '🎙️ Escuchando...';
+          setTimeout(() => {
+            btn.classList.remove('listening');
+            btn.textContent = '🎙️ Hablar';
+          }, 3500);
+        }
+        return;
+      }
+    } catch (e) {}
+  }
+  await WebMicBridge.toggle();
+}
+
+function toggleTheme() {
+  if (!window.ThemeCustomizer) return;
+  const order = ['night_focus', 'minimalist', 'corporate', 'creative'];
+  const cur = ThemeCustomizer.getState().preset;
+  const next = order[(order.indexOf(cur) + 1) % order.length];
+  ThemeCustomizer.applyPreset(next);
+}
+
+window.addEventListener('themechange', () => {
+  if (typeof setSpec === 'function' && lastWaveSpec.length) setSpec(lastWaveSpec);
+});
+
+function smartCommandRoute(raw) {
+  const clean = raw.trim();
+  const ytMatch = clean.match(/(?:pon|reproduce|busca|buscar|escucha|poner)\s+(.+?)\s+(?:en\s+)?youtube(?:\s+por\s+favor)?$/i)
+    || clean.match(/^(?:youtube\s+)(?:pon|reproduce|busca|buscar)\s+(.+)$/i);
+
+  if (ytMatch && ytMatch[1]) {
+    const query = ytMatch[1].trim();
+    if (api() && api().play_youtube_search) {
+      api().play_youtube_search(query);
+      return true;
+    }
+  }
+  return false;
+}
+
+function sendCmd() {
+  const inp = document.getElementById('cmd-input');
+  const v = inp.value.trim();
+  if (!v || !api()) return;
+  inp.value = '';
+  if (!smartCommandRoute(v) && api().run_command) {
+    api().run_command(v);
+  }
+}
+</script>
+<script src="settings_panel.js"></script>
+<script src="accounts_panel.js"></script>
+</body>
+</html>

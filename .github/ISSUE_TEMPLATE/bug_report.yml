@@ -1,0 +1,39 @@
+name: 🐞 Informar de un error
+description: Algo no funciona como debería
+labels: [error]
+body:
+  - type: markdown
+    attributes:
+      value: "Gracias por avisar. **No incluyas contraseñas, tokens ni datos personales.**"
+  - type: textarea
+    id: que
+    attributes:
+      label: ¿Qué ha pasado?
+      description: Qué esperabas y qué ocurrió en realidad.
+    validations:
+      required: true
+  - type: textarea
+    id: pasos
+    attributes:
+      label: Pasos para reproducirlo
+      placeholder: "1. Abro Moodle\n2. Pulso Guardar…"
+    validations:
+      required: true
+  - type: dropdown
+    id: so
+    attributes:
+      label: Sistema operativo
+      options: [macOS (Apple Silicon), macOS (Intel), Windows 11, Windows 10, Linux]
+    validations:
+      required: true
+  - type: input
+    id: python
+    attributes:
+      label: Versión de Python
+      placeholder: "3.12.4"
+  - type: textarea
+    id: log
+    attributes:
+      label: Registro
+      description: Últimas líneas de ~/Library/Logs/JARVIS.log o de la consola.
+      render: text

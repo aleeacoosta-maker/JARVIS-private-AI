@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%;
+    overflow: hidden;
+    background: transparent !important;
+    user-select: none;
+    border: none;
+    outline: none;
+  }
+  #orb {
+    position: relative;
+    width: 100%; height: 100%;
+    border-radius: 50%;
+    clip-path: circle(44% at 50% 50%);
+    overflow: hidden;
+    cursor: pointer;
+    background: transparent;
+  }
+  #orb svg, #orb canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    background: transparent;
+  }
+  #core-group { transform-origin: 100px 100px; }
+</style>
+</head>
+<body class="pywebview-drag-region">
+<div id="orb" title="Clic: abrir HUD · Clic derecho: silenciar · Arrastrar: mover">
+  <svg viewBox="0 0 200 200">
+    <defs>
+      <radialGradient id="arcChassis" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#0a2540"/>
+        <stop offset="70%" stop-color="#051324"/>
+        <stop offset="93%" stop-color="#091d34"/>
+        <stop offset="100%" stop-color="#020813"/>
+      </radialGradient>
+      <radialGradient id="plasmaCore" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#ffffff"/>
+        <stop offset="35%" stop-color="#a5f3fc"/>
+        <stop offset="72%" stop-color="#06b6d4"/>
+        <stop offset="100%" stop-color="#06b6d4" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+
+    <circle cx="100" cy="100" r="86" fill="url(#arcChassis)" stroke="#1e3a5f" stroke-width="3"/>
+    <circle id="outer-rim" cx="100" cy="100" r="82" fill="none" stroke="#22d3ee" stroke-width="2" stroke-opacity="0.9"/>
+
+    <g id="coils-ring">
+      <g id="coils-container"></g>
+    </g>
+
+    <g id="telemetry-ring">
+      <circle cx="100" cy="100" r="57" fill="none" stroke="#38bdf8" stroke-width="2" stroke-dasharray="18 8 4 8" stroke-opacity="0.85"/>
+      <circle cx="100" cy="100" r="51" fill="none" stroke="#0284c7" stroke-width="1.2" stroke-dasharray="2 4"/>
+    </g>
+
+    <circle id="wake-arc" cx="100" cy="100" r="46" fill="none" stroke="#67e8f9" stroke-width="3.5"
+            pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 100 100)"/>
+  </svg>
+
+  <canvas id="fx" width="200" height="200"></canvas>
+
+  <svg viewBox="0 0 200 200">
+    <g id="core-group">
+      <circle cx="100" cy="100" r="34" fill="url(#plasmaCore)" opacity="0.95"/>
+      <circle id="core-ring" cx="100" cy="100" r="25" fill="#04192e" stroke="#67e8f9" stroke-width="2.5"/>
+      <polygon id="arc-tri" points="100,118 83,89 117,89" fill="none" stroke="#a5f3fc" stroke-width="2.2" stroke-linejoin="round"/>
+      <circle id="arc-center-dot" cx="100" cy="100" r="7" fill="#e0f2fe"/>
+    </g>
+  </svg>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const br = () => window.pywebview && window.pywebview.api;
+
+(function buildCoils() {
+  const g = $('coils-container');
+  let svg = '';
+  for (let i = 0; i < 10; i++) {
+    const deg = i * 36;
+    svg += `<g transform="rotate(${deg} 100 100)">
+      <rect x="93.5" y="20" width="13" height="14" rx="2.2" fill="#0b2948" stroke="#38bdf8" stroke-width="1.3"/>
+      <line x1="94.5" y1="24" x2="105.5" y2="24" stroke="#7dd3fc" stroke-width="1"/>
+      <line x1="94.5" y1="28" x2="105.5" y2="28" stroke="#7dd3fc" stroke-width="1"/>
+    </g>`;
+  }
+  g.innerHTML = svg;
+})();
+
+let energy = 0, isMuted = false, state = 'idle', spec = [], a1 = 0, a2 = 0, lastT = performance.now();
+
+function setLevel(db) {
+  energy = Math.max(energy, Math.max(0, Math.min(1, (db + 60) / 60)));
+}
+function setScore(s) {
+  $('wake-arc').setAttribute('stroke-dasharray', `${(Math.max(0, Math.min(1, s)) * 100).toFixed(1)} 100`);
+}
+function updateStep(k, s) {
+  if (s === 'active' && k !== 'wake') {
+    state = (k === 'think' || k === 'transcribe') ? 'think' : (k === 'speak' ? 'speak' : 'listen');
+  } else if (s === 'error') {
+    state = 'error';
+    setTimeout(() => { if (state === 'error') state = 'idle'; }, 2000);
+  } else if (s !== 'active') {
+    state = 'idle';
+  }
+}
+function applyMuteState(f) { isMuted = !!f; }
+function setSpec(arr) { spec = arr || []; }
+function onWake() { energy = 1; state = 'listen'; }
+
+const ctx = $('fx').getContext('2d');
+const SPEEDS = { idle: 1, listen: 2.8, think: 5.5, speak: 3.6, error: 1.4 };
+
+function animate(now) {
+  const dt = Math.min(0.05, (now - lastT) / 1000);
+  lastT = now;
+  const spd = SPEEDS[state] || 1;
+  a1 = (a1 + dt * 11 * spd) % 360;
+  a2 = (a2 - dt * 19 * spd) % 360;
+
+  $('coils-ring').setAttribute('transform', `rotate(${a1} 100 100)`);
+  $('telemetry-ring').setAttribute('transform', `rotate(${a2} 100 100)`);
+
+  if (state === 'speak') energy = Math.max(energy, 0.42);
+  energy *= 0.88;
+  for (let i = 0; i < spec.length; i++) spec[i] *= 0.85;
+
+  $('core-group').style.transform = `scale(${(1 + energy * 0.18).toFixed(3)})`;
+
+  const mainCol = (isMuted || state === 'error') ? '#ef4444'
+    : state === 'think' ? '#f59e0b'
+    : state === 'listen' ? '#10b981'
+    : '#22d3ee';
+
+  $('outer-rim').setAttribute('stroke', mainCol);
+  $('core-ring').setAttribute('stroke', mainCol);
+  $('arc-tri').setAttribute('stroke', mainCol);
+  $('arc-center-dot').setAttribute('fill', isMuted ? '#fca5a5' : '#e0f2fe');
+
+  ctx.clearRect(0, 0, 200, 200);
+  ctx.strokeStyle = mainCol;
+  ctx.lineWidth = 2.2;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  for (let i = 0; i < 40; i++) {
+    const ang = (i / 40) * Math.PI * 2 + a1 * 0.015;
+    const mag = spec.length
+      ? Math.max(spec[(i * spec.length / 40) | 0] || 0, energy * 0.35)
+      : (energy + 0.06) * (0.55 + 0.45 * Math.sin(now / 140 + i * 1.7));
+    const len = 3 + mag * 12;
+    const c = Math.cos(ang), s = Math.sin(ang);
+    ctx.moveTo(100 + c * 31, 100 + s * 31);
+    ctx.lineTo(100 + c * (31 + len), 100 + s * (31 + len));
+  }
+  ctx.stroke();
+
+  requestAnimationFrame(animate);
+}
+
+let downPos = null;
+$('orb').onmousedown = ev => { if (ev.button === 0) downPos = [ev.screenX, ev.screenY]; };
+$('orb').onclick = ev => {
+  if (downPos && Math.hypot(ev.screenX - downPos[0], ev.screenY - downPos[1]) < 5 && br()) {
+    br().restore_from_orb();
+  }
+};
+$('orb').oncontextmenu = ev => {
+  ev.preventDefault();
+  if (br()) br().set_muted(!isMuted);
+};
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>

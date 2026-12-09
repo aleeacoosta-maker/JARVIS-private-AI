@@ -1,0 +1,28 @@
+# --- Datos personales: NUNCA se suben ---
+.env
+.secrets_store.json
+config_jarvis.json
+memory.json
+contacts.json
+mobile_token.txt
+app_cache.json
+ultima_frase.wav
+AGENDA/
+Asignaturas/
+_backup_jarvis/
+accesos/
+voces/
+
+# --- Entorno y compilación ---
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+build/
+dist/
+*.spec.bak
+*.log
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
