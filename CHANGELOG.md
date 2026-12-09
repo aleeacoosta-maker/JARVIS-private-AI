@@ -5,6 +5,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 ## [3.0.0] — 2026-12-09
 
 ### Añadido
+- Instalación con `git clone` + `install.sh` (macOS/Linux) o `install.ps1` con winget (Windows), con accesos directos.
 - Instalador en un comando (`instalar_jarvis.py`) para macOS, Windows y Linux, con actualización que conserva los datos del usuario.
 - `JARVIS.app` para macOS (`scripts/crear_app_mac.sh`), con icono y permiso de micrófono.
 - Panel **⚙ Ajustes** con pestañas: Voz, Asistente, Audio y micrófono, Interfaz y Sistema; exportar, importar y restaurar.

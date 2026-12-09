@@ -40,3 +40,28 @@ jobs:
           bash -n install.sh
           bash -n scripts/crear_app_mac.sh
           python instalar_jarvis.py --help
+
+  windows-installer:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Comprobar install.ps1 (Windows PowerShell 5.1)
+        shell: powershell
+        run: |
+          $t=$null; $e=$null
+          [void][System.Management.Automation.Language.Parser]::ParseFile("$PWD\install.ps1",[ref]$t,[ref]$e)
+          if ($e.Count) { $e; exit 1 }
+          powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1 -Check
+
+  macos-app:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Comprobar install.sh
+        run: bash install.sh --check
+      - name: Crear JARVIS.app y validarla
+        run: |
+          bash scripts/crear_app_mac.sh "$RUNNER_TEMP"
+          plutil -lint "$RUNNER_TEMP/JARVIS.app/Contents/Info.plist"
+          test -x "$RUNNER_TEMP/JARVIS.app/Contents/MacOS/JARVIS"
+          bash -n "$RUNNER_TEMP/JARVIS.app/Contents/MacOS/JARVIS"

@@ -5,7 +5,7 @@
 ## Preparar el entorno
 ```bash
 git clone https://github.com/alejandroacostaortega1-maker/mac-private-ai.git && cd mac-private-ai
-bash install.sh --no-model        # Windows: install.bat
+bash install.sh --no-model        # Windows: powershell -ExecutionPolicy Bypass -File install.ps1 -NoModel
 source .venv/bin/activate
 ```
 

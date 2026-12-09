@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <a href="#-instalación-en-un-comando">Instalación</a> ·
+  <a href="#-instalación">Instalación</a> ·
   <a href="#-funciones">Funciones</a> ·
   <a href="#-capturas">Capturas</a> ·
   <a href="#-solución-de-problemas">Problemas</a> ·
@@ -28,45 +28,63 @@
 
 ---
 
-## ⚡ Instalación en un comando
+## ⚡ Instalación
 
-**macOS / Linux** — abre el Terminal y pega:
+### 🍎 macOS
+
+Abre **Terminal** y pega:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/alejandroacostaortega1-maker/mac-private-ai/HEAD/instalar_jarvis.py | python3 -
+git clone https://github.com/alejandroacostaortega1-maker/mac-private-ai.git ~/JARVIS
+cd ~/JARVIS && bash install.sh
 ```
 
-**Windows** — abre PowerShell y pega:
+Si tienes [Homebrew](https://brew.sh), `install.sh` instala lo que falte (Python 3.12, Ollama y PortAudio). Después prepara el entorno, descarga el modelo de IA y crea **JARVIS.app** en `~/Applications`, así que podrás abrir JARVIS desde Launchpad o Spotlight.
+
+> ¿Es la primera vez que usas `git`? macOS te ofrecerá instalar las *Command Line Tools*: acepta y vuelve a pegar el comando.
+
+Para actualizar: `cd ~/JARVIS && git pull && bash install.sh`
+
+### 🪟 Windows (recomendado: PowerShell + winget)
+
+Abre **PowerShell** (no hace falta que sea como administrador) y pega:
 
 ```powershell
-python -c "import urllib.request as u;exec(u.urlopen('https://raw.githubusercontent.com/alejandroacostaortega1-maker/mac-private-ai/HEAD/instalar_jarvis.py').read())"
+winget install -e --id Git.Git
 ```
 
-El instalador:
-1. Descarga JARVIS en `~/JARVIS`.
-2. Crea su propio entorno de Python e instala las dependencias.
-3. Descarga el modelo de IA si tienes [Ollama](https://ollama.com/download).
-4. Crea un acceso directo: **JARVIS.app** en macOS, icono en el escritorio en Windows y entrada en el menú en Linux.
+Cierra y vuelve a abrir PowerShell, y pega:
 
-Ejecutar el mismo comando otra vez **actualiza** JARVIS sin tocar tu configuración, agenda ni voces.
+```powershell
+git clone https://github.com/alejandroacostaortega1-maker/mac-private-ai.git "$HOME\JARVIS"
+cd "$HOME\JARVIS"; powershell -ExecutionPolicy Bypass -File install.ps1
+```
 
-<details>
-<summary>Opciones e instalación manual</summary>
+`install.ps1` instala con **winget** lo que falte (Python 3.12 y Ollama), prepara el entorno, descarga el modelo y crea un acceso directo **JARVIS** en el Escritorio y en el menú Inicio. Si prefieres no usar la terminal, descarga el ZIP (*Code › Download ZIP*), descomprímelo y haz doble clic en **`install.bat`**.
+
+Para actualizar: `cd "$HOME\JARVIS"; git pull; .\install.bat`
+
+### 🐧 Linux
 
 ```bash
-# Opciones del instalador
-... | python3 - --dir ~/Apps/JARVIS   # otra carpeta
-... | python3 - --no-model           # sin descargar el modelo de Ollama
-... | python3 - --no-launcher        # sin acceso directo
-
-# Instalación manual
-git clone https://github.com/alejandroacostaortega1-maker/mac-private-ai.git jarvis && cd jarvis
-bash install.sh                  # macOS / Linux   ·   Windows: install.bat
-bash scripts/crear_app_mac.sh    # macOS: crea JARVIS.app
-source .venv/bin/activate && python jarvis.py
+sudo apt install git python3.12 python3.12-venv libportaudio2   # o el equivalente de tu distro
+git clone https://github.com/alejandroacostaortega1-maker/mac-private-ai.git ~/JARVIS
+cd ~/JARVIS && bash install.sh
 ```
 
-Ejecutable de Windows: `.venv\Scripts\python -m pip install pyinstaller` y luego `.venv\Scripts\python -m PyInstaller --noconfirm --clean jarvis.spec`.
+<details>
+<summary>Instalación en un solo comando (sin git) y opciones</summary>
+
+```bash
+# macOS / Linux
+curl -fsSL https://raw.githubusercontent.com/alejandroacostaortega1-maker/mac-private-ai/HEAD/instalar_jarvis.py | python3 -
+```
+```powershell
+# Windows (requiere Python)
+python -c "import urllib.request as u;exec(u.urlopen('https://raw.githubusercontent.com/alejandroacostaortega1-maker/mac-private-ai/HEAD/instalar_jarvis.py').read())"
+```
+Opciones: `bash install.sh --no-model` · `install.ps1 -NoModel` · `bash install.sh --check` (solo comprueba).
+Ejecutable de Windows: `.venv\Scripts\python -m pip install pyinstaller` y `.venv\Scripts\python -m PyInstaller --noconfirm --clean jarvis.spec`.
 </details>
 
 ### Requisitos

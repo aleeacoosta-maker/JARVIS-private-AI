@@ -25,9 +25,15 @@ echo "=============================================="
 echo "  J.A.R.V.I.S. · Instalador ($OS)"
 echo "=============================================="
 
+# 0. macOS: Homebrew instala lo que falte (Python 3.12, Ollama, PortAudio)
+if [ "$OS" = "Darwin" ] && [ $CHECK_ONLY -eq 0 ] && command -v brew >/dev/null 2>&1; then
+  command -v python3.12 >/dev/null 2>&1 || { echo "→ Instalando Python 3.12 con Homebrew"; brew install python@3.12 || true; }
+  command -v ollama >/dev/null 2>&1 || { echo "→ Instalando Ollama con Homebrew"; brew install ollama || true; }
+fi
+
 # 1. Python 3.10 – 3.12 (torch aún no siempre tiene ruedas para versiones más nuevas)
 PY=""
-for c in python3.12 python3.11 python3.10 python3; do
+for c in python3.12 /opt/homebrew/bin/python3.12 /usr/local/bin/python3.12 python3.11 python3.10 python3; do
   if command -v "$c" >/dev/null 2>&1; then
     if "$c" -c 'import sys; sys.exit(0 if (3,10) <= sys.version_info[:2] <= (3,13) else 1)' 2>/dev/null; then PY="$c"; break; fi
   fi
@@ -75,6 +81,9 @@ ok "Dependencias instaladas"
 
 # 5. Modelo de IA local
 if [ $PULL_MODEL -eq 1 ] && command -v ollama >/dev/null 2>&1; then
+  if ! curl -s -o /dev/null http://127.0.0.1:11434 2>/dev/null; then
+    (ollama serve >/dev/null 2>&1 &) ; sleep 3
+  fi
   echo "→ Descargando modelo $MODEL (unos 2 GB, solo la primera vez)"
   ollama pull "$MODEL" || warn "No se pudo descargar el modelo; JARVIS lo intentará al arrancar"
 fi
@@ -94,5 +103,5 @@ echo
 ok "Instalación completa."
 echo "   Arrancar:   source .venv/bin/activate && python jarvis.py"
 if [ "$OS" = "Darwin" ]; then
-  echo "   Crear app:  bash scripts/crear_app_mac.sh   (crea JARVIS.app en tu carpeta Aplicaciones)"
+  bash scripts/crear_app_mac.sh "$HOME/Applications" >/dev/null && ok "JARVIS.app creada en ~/Applications (ábrela desde Launchpad o Spotlight)"
 fi
