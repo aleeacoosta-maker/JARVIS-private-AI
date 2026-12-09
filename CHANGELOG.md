@@ -2,6 +2,17 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [versionado semántico](https://semver.org/lang/es/).
 
+## [3.1.0] — 2026-12-09
+
+### Añadido
+- Interfaz renovada: más limpia, en español y con fuentes Inter y Space Grotesk incluidas.
+- «Módulos conectados» muestra el estado real de Moodle, correo, teléfono, agenda, IA y juegos.
+- Actualizaciones automáticas: JARVIS avisa de las versiones nuevas y se actualiza con un clic sin perder tus datos.
+- Lista de asignaturas configurable en Ajustes › Asistente.
+
+### Corregido
+- JARVIS ya no se cierra al arrancar si el sistema no tiene servidor de audio.
+
 ## [3.0.0] — 2026-12-09
 
 ### Añadido

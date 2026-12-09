@@ -22,6 +22,10 @@ datas = [
     ("settings_panel.js", "."),
     ("accounts_panel.css", "."),
     ("accounts_panel.js", "."),
+    ("hud_modern.css", "."),
+    ("hud_modern.js", "."),
+    ("VERSION", "."),
+    ("assets", "assets"),
 ]
 binaries = []
 hiddenimports = [
@@ -37,6 +41,7 @@ hiddenimports = [
     "voice_engine",
     "moodle_account",
     "conversation_memory",
+    "updater",
     "keyring",
     "chrome_mcp",
     "dotenv",

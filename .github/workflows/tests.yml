@@ -35,6 +35,8 @@ jobs:
         run: python tests/test_moodle.py
       - name: Correo y teléfono
         run: python tests/test_mail_phone.py
+      - name: Actualizador (zip y git pull)
+        run: python tests/test_updater.py
       - name: Instaladores
         run: |
           bash -n install.sh

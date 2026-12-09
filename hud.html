@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<title>J.A.R.V.I.S. COMMAND CENTER</title>
+<title>Private-assist-Jarvis</title>
 <link rel="stylesheet" href="theme_customizer.css">
 <link rel="stylesheet" href="settings_panel.css">
 <link rel="stylesheet" href="accounts_panel.css">
@@ -330,6 +330,7 @@
   }
   .cfg-checks { display: flex; flex-wrap: wrap; gap: 14px; font-size: var(--fs-sm); color: var(--text); }
 </style>
+<link rel="stylesheet" href="hud_modern.css">
 </head>
 <body>
 
@@ -347,119 +348,104 @@
 <div class="shell">
   <div class="topbar">
     <div class="brand">
-      <div class="brand-shield">J</div>
-      <div class="brand-txt"><b>J.A.R.V.I.S.</b><span>COMMAND CENTER</span></div>
+      <div class="brand-shield"><img src="assets/jarvis_icon.png" alt=""></div>
+      <div class="brand-txt"><b>JARVIS</b><span>Asistente personal</span></div>
       <div class="clock-top">
         <small id="top-date">---</small>
         <b id="top-time">00:00:00</b>
       </div>
     </div>
 
-    <div class="nav-tabs">
-      <button id="tab-command" class="tab-btn active" onclick="switchMainView('command')">COMMAND CENTER</button>
-      <button id="tab-docs" class="tab-btn" onclick="switchMainView('docs')">TAREAS Y DOCUMENTOS</button>
-      <button id="tab-comms" class="tab-btn" onclick="switchMainView('comms')">CORREO Y TELÉFONO</button>
-      <button id="tab-games" class="tab-btn" onclick="switchMainView('games')">STEAM Y EPIC GAMES</button>
-    </div>
+    <nav class="nav-tabs" aria-label="Secciones">
+      <button id="tab-command" class="tab-btn active" onclick="switchMainView('command')">Inicio</button>
+      <button id="tab-docs" class="tab-btn" onclick="switchMainView('docs')">Tareas y documentos</button>
+      <button id="tab-comms" class="tab-btn" onclick="switchMainView('comms')">Correo y teléfono</button>
+      <button id="tab-games" class="tab-btn" onclick="switchMainView('games')">Juegos</button>
+    </nav>
 
     <div class="top-right">
-      <div class="sys-pill"><span class="dot-live"></span>SYSTEM ONLINE</div>
-      <button class="mini-btn" onclick="openModal('notices')">Avisos Moodle</button>
+      <div class="sys-pill"><span class="dot-live"></span>En línea</div>
       <button class="mini-btn" onclick="openModal('accounts')">Moodle</button>
       <button class="mini-btn" onclick="openModal('mail')">Correo</button>
       <button type="button" class="gear-btn" onclick="openModal('settings')" title="Ajustes (Ctrl + ,)" aria-label="Abrir ajustes">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-        AJUSTES
+        Ajustes
       </button>
     </div>
   </div>
 
-  <!-- VISTA 1: COMMAND CENTER -->
+  <!-- VISTA 1: INICIO -->
   <div id="view-command" class="view-pane active main-grid">
-    <!-- COL 1 -->
+    <!-- Columna izquierda -->
     <div class="col">
       <div class="card">
-        <div class="card-h"><span>SYSTEM OVERVIEW</span><span>OK</span></div>
-        <div class="sys-split">
-          <div class="kv-list">
-            <div class="kv-row"><span>CPU Usage</span><b id="ov-cpu">--%</b></div>
-            <div class="kv-row"><span>Memory</span><b id="ov-ram">--%</b></div>
-            <div class="kv-row"><span>Disk Usage</span><b id="ov-disk">--%</b></div>
-            <div class="kv-row"><span>GPU RTX</span><b id="ov-gpu">--%</b></div>
-            <div class="kv-row"><span>Uptime</span><b id="ov-up">0h 0m</b></div>
-          </div>
-          <div class="health-ring"><b id="ov-health">100%</b><span>OPTIMAL</span></div>
+        <div class="card-h"><span>Sistema</span><span class="h-meta">Encendido <b id="ov-up" style="font-weight:600">0h 0m</b></span></div>
+        <div class="sys-grid">
+          <div class="sys-metric"><span>CPU</span><b id="ov-cpu">--%</b><div class="sys-bar"><i id="bar-cpu"></i></div></div>
+          <div class="sys-metric"><span>Memoria</span><b id="ov-ram">--%</b><div class="sys-bar"><i id="bar-ram"></i></div></div>
+          <div class="sys-metric"><span>Disco</span><b id="ov-disk">--%</b><div class="sys-bar"><i id="bar-disk"></i></div></div>
+          <div class="sys-metric"><span>Gráfica</span><b id="ov-gpu">—</b><div class="sys-bar"><i id="bar-gpu"></i></div></div>
         </div>
+        <span id="ov-health" hidden></span>
       </div>
 
       <div class="card">
-        <div class="card-h"><span>CONNECTED MODULES</span><span>ACTIVE</span></div>
-        <div class="dev-row" style="cursor:pointer" onclick="openModal('accounts')"><span>Moodle Campus</span><span id="st-moodle" class="badge-off">Check ●</span></div>
-        <div class="dev-row" style="cursor:pointer" onclick="openModal('mail')"><span>Correo (IMAP / Outlook)</span><span id="st-mail" class="badge-off">Check ●</span></div>
-        <div class="dev-row" style="cursor:pointer" onclick="switchMainView('comms')"><span>Teléfono / Puente Móvil</span><span id="st-phone" class="badge-on">Active ●</span></div>
-        <div class="dev-row"><span>Agenda Unificada</span><span class="badge-on">Linked ●</span></div>
-        <div class="dev-row" style="cursor:pointer" onclick="switchMainView('games')"><span>Steam / Epic Games</span><span class="badge-on">Ready ●</span></div>
+        <div class="card-h"><span>Módulos conectados</span><span id="mod-count" class="h-meta"></span></div>
+        <div id="modules-list" class="mod-list" aria-live="polite"></div>
+        <div hidden><span id="st-moodle"></span><span id="st-mail"></span><span id="st-phone"></span></div>
       </div>
 
       <div class="card" style="flex:1">
-        <div class="card-h"><span>UPCOMING SCHEDULE</span><a onclick="if(api()) api().open_desktop_agenda()">VIEW AGENDA</a></div>
+        <div class="card-h"><span>Próximas entregas</span><a onclick="if(api()) api().open_desktop_agenda()">Ver agenda</a></div>
         <div id="sched-list" class="scroll-y"></div>
       </div>
 
-      <div class="card" style="height:135px">
-        <div class="card-h"><span>AVISOS MOODLE Y ALERTAS</span><a onclick="openModal('notices')">VER TODOS</a></div>
+      <div class="card" style="height:140px">
+        <div class="card-h"><span>Avisos</span><a onclick="openModal('notices')">Ver todos (<span id="notices-count">0</span>)</a></div>
         <div id="alerts-list" class="scroll-y"></div>
       </div>
     </div>
 
-    <!-- COL 2: VISOR DE TAREA MOODLE + REACTOR AI CORE -->
+    <!-- Columna central: tarea seleccionada + núcleo de voz -->
     <div class="center-col">
       <div class="moodle-stage">
         <div class="stage-top">
           <div>
-            <div id="active-task-title" class="stage-title">ACTIVIDAD MOODLE ACTIVA</div>
-            <div id="active-task-sub" class="stage-sub">SELECCIONA UNA TAREA O SINCRONIZA MOODLE</div>
+            <div id="active-task-title" class="stage-title">Ninguna tarea seleccionada</div>
+            <div id="active-task-sub" class="stage-sub">Elige una tarea de la derecha o sincroniza Moodle</div>
           </div>
           <div class="f-row">
-            <button class="mini-btn" onclick="syncMoodleFull()">Sincronizar Moodle</button>
-            <button class="mini-btn" onclick="openModal('notices')">Avisos (<span id="notices-count">0</span>)</button>
-            <button class="mini-btn" onclick="openSelectedWorkspace()">Abrir Carpeta</button>
+            <button class="mini-btn" onclick="syncMoodleFull()">Sincronizar</button>
             <button class="mini-btn" onclick="editSelectedTask()">Editar</button>
           </div>
         </div>
 
         <div class="stage-body">
           <div class="side-metrics">
-            <div class="sm-pill"><span>Asignatura</span><b id="at-subj">---</b></div>
-            <div class="sm-pill"><span>Fecha Entrega</span><b id="at-date">---</b></div>
-            <div class="sm-pill"><span>Tipo / Prioridad</span><b id="at-kind">---</b></div>
-            <div class="sm-pill"><span>Motor IA</span><b id="at-engine">CUDA · Qwen</b></div>
+            <div class="sm-pill"><span>Asignatura</span><b id="at-subj">—</b></div>
+            <div class="sm-pill"><span>Entrega</span><b id="at-date">—</b></div>
+            <div class="sm-pill"><span>Tipo · prioridad</span><b id="at-kind">—</b></div>
+            <div class="sm-pill" hidden><span>Motor IA</span><b id="at-engine"></b></div>
+            <button class="qa-btn primary" onclick="quickGenerate('docx')">Crear documento</button>
+            <button class="qa-btn" onclick="quickGenerate('pptx')">Crear presentación</button>
+            <button class="qa-btn" onclick="openSelectedWorkspace()">Abrir carpeta</button>
           </div>
 
           <div class="task-hologram">
-            <div class="card-h"><span>ENUNCIADO COMPLETO, ENTREGA Y ADJUNTOS</span></div>
-            <div id="at-desc" class="task-desc">No hay ninguna actividad seleccionada. Haz clic en una tarea de la derecha o sincroniza Moodle para cargar tareas y avisos reales.</div>
+            <div class="card-h"><span>Enunciado y adjuntos</span></div>
+            <div id="at-desc" class="task-desc">Cuando selecciones una tarea verás aquí su enunciado, la fecha de entrega y los archivos adjuntos.</div>
             <div id="at-attachments" class="att-list"></div>
-          </div>
-
-          <div class="side-metrics">
-            <div class="sm-pill"><span>Carpeta Asignaturas</span><b>Enunciado / Trabajo</b></div>
-            <div class="sm-pill"><span>Generar Documento</span><button class="qa-btn primary" style="margin-top:4px" onclick="quickGenerate('docx')">Crear .DOCX</button></div>
-            <div class="sm-pill"><span>Generar Presentación</span><button class="qa-btn" style="margin-top:4px" onclick="quickGenerate('pptx')">Crear .PPTX</button></div>
           </div>
         </div>
 
         <div class="stage-footer">
-          <span id="at-status-line" style="font-size:10px;color:var(--sub)">STATUS: READY FOR ACADEMIC WORKFLOW</span>
-          <div class="f-row">
-            <button class="mini-btn" onclick="openModal('accounts')">Cuenta Moodle</button>
-            <button class="mini-btn" onclick="switchMainView('docs')">Abrir Extractor PDF/DOCX/OCR</button>
-          </div>
+          <span id="at-status-line">Listo</span>
+          <button class="mini-btn" onclick="switchMainView('docs')">Leer PDF / DOCX / imagen</button>
         </div>
       </div>
 
       <div class="ai-core-box">
-        <svg id="center-reactor" viewBox="0 0 200 200" onclick="toggleMute()" title="Clic para Emergency Stop / Mute">
+        <svg id="center-reactor" viewBox="0 0 200 200" onclick="toggleMute()" role="button" aria-label="Silenciar o reactivar JARVIS">
           <circle cx="100" cy="100" r="92" fill="rgba(6,24,46,0.88)" stroke="var(--cyan)" stroke-width="2"/>
           <g class="rot-cw">
             <circle cx="100" cy="100" r="82" fill="none" stroke="var(--cyan)" stroke-width="2" stroke-dasharray="14 8 4 8"/>
@@ -478,69 +464,62 @@
         </svg>
 
         <div class="core-mid">
-          <h2>J.A.R.V.I.S. AI CORE</h2>
-          <div id="core-status" class="core-state">STANDBY · DI "HEY JARVIS"</div>
+          <h2>JARVIS</h2>
+          <div id="core-status" class="core-state">Di «Hey Jarvis»</div>
           <canvas id="wave-canvas" class="wave-bar" width="320" height="28"></canvas>
-          <div id="core-answer" class="core-answer">Sistemas operativos. Activación sin repetir palabra clave y corte automático tras 10s de silencio.</div>
-        </div>
-
-        <div class="pipeline-stages">
-          <div id="ps-listen" class="pipe-step active">LISTENING</div>
-          <div id="ps-think" class="pipe-step">THINKING</div>
-          <div id="ps-plan" class="pipe-step">PLANNING</div>
-          <div id="ps-exec" class="pipe-step">EXECUTING</div>
+          <div id="core-answer" class="core-answer">Di «Hey Jarvis» y habla con normalidad. Tras 10 s de silencio vuelvo a modo espera.</div>
+          <div class="pipeline-stages">
+            <div id="ps-listen" class="pipe-step active">Escuchar</div>
+            <div id="ps-think" class="pipe-step">Pensar</div>
+            <div id="ps-plan" class="pipe-step">Planificar</div>
+            <div id="ps-exec" class="pipe-step">Ejecutar</div>
+          </div>
         </div>
       </div>
     </div>
 
-    <!-- COL 3: ACTIVE TASKS + LOGS -->
+    <!-- Columna derecha -->
     <div class="col">
-      <div class="card" style="flex:1.25">
-        <div class="card-h">
-          <span>ACTIVE TASKS (MOODLE & AGENDA)</span>
-          <a onclick="openNewTaskModal()">+ NUEVA</a>
-        </div>
+      <div class="card" style="flex:1.3">
+        <div class="card-h"><span>Tareas</span><a onclick="openNewTaskModal()">+ Nueva</a></div>
         <div id="active-tasks-list" class="scroll-y"></div>
       </div>
 
-      <div class="card" style="flex:1">
-        <div class="card-h"><span>CURRENT OPERATIONS & LOGS</span></div>
-        <div id="log-box" class="scroll-y" style="font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--dim)"></div>
-      </div>
-    </div>
-
-    <!-- COL 4 -->
-    <div class="col">
       <div class="card">
-        <div class="card-h"><span>QUICK ACTIONS</span></div>
-        <button class="qa-btn primary" onclick="switchMainView('comms')">CORREO Y TELÉFONO</button>
-        <button class="qa-btn" onclick="openModal('accounts')">CUENTA Y AVISOS MOODLE</button>
-        <button class="qa-btn" onclick="openModal('optimizer')">OPTIMIZAR JARVIS (DIAGNÓSTICO)</button>
-        <button class="qa-btn" onclick="if(api()) api().norton_action(false)">ABRIR SEGURIDAD NORTON</button>
-      </div>
-
-      <div class="card">
-        <div class="card-h"><span>LLM MULTI-AGENT ROUTER</span></div>
-        <div id="llm-auto" class="llm-row selected" onclick="selectProvider('auto')"><span>Auto (Multiagente)</span><b>ON</b></div>
-        <div id="llm-local" class="llm-row" onclick="selectProvider('local')"><span>Qwen 2.5 Local</span><b>RTX</b></div>
-        <div id="llm-chatgpt" class="llm-row" onclick="selectProvider('chatgpt')"><span>ChatGPT Oficial</span><b>WEB</b></div>
-        <div id="llm-gemini" class="llm-row" onclick="selectProvider('gemini')"><span>Gemini Oficial</span><b>WEB</b></div>
-        <div id="llm-claude" class="llm-row" onclick="selectProvider('claude')"><span>Claude Oficial</span><b>WEB</b></div>
+        <div class="card-h"><span>Modelo de IA</span></div>
+        <div class="llm-seg">
+          <div id="llm-auto" class="llm-row selected" onclick="selectProvider('auto')"><span>Auto</span><b>ON</b></div>
+          <div id="llm-local" class="llm-row" onclick="selectProvider('local')"><span>Local</span><b>RTX</b></div>
+          <div id="llm-chatgpt" class="llm-row" onclick="selectProvider('chatgpt')"><span>ChatGPT</span><b>WEB</b></div>
+          <div id="llm-gemini" class="llm-row" onclick="selectProvider('gemini')"><span>Gemini</span><b>WEB</b></div>
+          <div id="llm-claude" class="llm-row" onclick="selectProvider('claude')"><span>Claude</span><b>WEB</b></div>
+        </div>
+        <div class="quick-row">
+          <button class="mini-btn" onclick="openModal('optimizer')">Optimizar</button>
+          <button class="mini-btn" onclick="switchMainView('comms')">Correo y teléfono</button>
+        </div>
       </div>
 
       <div class="card" style="flex:1">
-        <div class="card-h"><span>VOICE COMMANDS</span></div>
+        <div class="card-h">
+          <span>Actividad</span>
+          <div class="act-tabs" role="tablist">
+            <button id="act-tab-voice" class="active" onclick="showActivity('voice')">Conversación</button>
+            <button id="act-tab-log" onclick="showActivity('log')">Registro</button>
+          </div>
+        </div>
         <div id="voice-hist" class="scroll-y"></div>
+        <div id="log-box" class="scroll-y" hidden style="font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--dim)"></div>
       </div>
 
-      <button id="emerg-btn" class="emerg-btn" onclick="toggleMute()">EMERGENCY STOP (MUTE)</button>
+      <button id="emerg-btn" class="emerg-btn" onclick="toggleMute()">Silenciar JARVIS</button>
     </div>
   </div>
 
   <!-- VISTA 2: DOCUMENTOS -->
   <div id="view-docs" class="view-pane sub-grid">
     <div class="card">
-      <div class="card-h"><span>GESTIÓN DE CARPETAS DE ACTIVIDAD (Asignaturas/...)</span></div>
+      <div class="card-h"><span>Leer documentos de una tarea</span></div>
       <div id="ws-info" style="font-size:var(--fs-sm);color:var(--sub)">Selecciona una tarea en Command Center y pulsa "Abrir Carpeta".</div>
       <div class="f-row">
         <input id="doc-path-input" type="text" placeholder="Ruta de archivo PDF, DOCX, PPTX, XLSX o imagen..." style="flex:1">
@@ -550,7 +529,7 @@
     </div>
 
     <div class="card">
-      <div class="card-h"><span>GENERADOR MULTIAGENTE DE TRABAJOS (Carpeta Trabajo/)</span></div>
+      <div class="card-h"><span>Generar un trabajo</span></div>
       <div class="f-row">
         <select id="gen-fmt">
           <option value="docx">Documento Word (.DOCX)</option>
@@ -569,10 +548,10 @@
   <div id="view-comms" class="view-pane sub-grid">
     <div class="card">
       <div class="card-h">
-        <span>BANDEJA DE ENTRADA · CORREO (IMAP / OUTLOOK)</span>
+        <span>Bandeja de entrada</span>
         <div class="f-row">
-          <button class="mini-btn" onclick="refreshMailSafe()">Actualizar Correo</button>
-          <button class="mini-btn" onclick="openModal('compose')">Redactar Correo</button>
+          <button class="mini-btn" onclick="refreshMailSafe()">Actualizar</button>
+          <button class="mini-btn" onclick="openModal('compose')">Redactar</button>
           <button class="mini-btn" onclick="openModal('mail')">Cuenta de correo</button>
         </div>
       </div>
@@ -590,7 +569,7 @@
     </div>
 
     <div class="card">
-      <div class="card-h"><span>MI CORREO Y MI TELÉFONO</span></div>
+      <div class="card-h"><span>Mi correo y mi teléfono</span></div>
       <div class="cfg-section" style="padding:9px">
         <div class="sp-head">
           <span style="font-size:var(--fs-sm);color:var(--text)">Correo: <b id="cm-mail-summary" style="color:var(--accent-text)">sin configurar</b></span>
@@ -626,21 +605,21 @@
         <div id="ph-feedback" class="acc-status" role="status">Pregunta por voz: «cuál es mi teléfono», «cuál es mi correo», «lee el último correo».</div>
       </div>
 
-      <div class="card-h" style="margin-top:2px"><span>AGENDA DE CONTACTOS (CORREO Y TELÉFONO)</span></div>
+      <div class="card-h" style="margin-top:2px"><span>Contactos</span></div>
       <div class="f-row">
         <input id="ct-name" placeholder="Nombre" style="flex:1">
         <input id="ct-email" placeholder="Correo electrónico" style="flex:1.1">
         <input id="ct-phone" placeholder="Teléfono (+34...)" style="width:125px">
-        <button class="mini-btn ok" onclick="saveNewContact()">Guardar Contacto</button>
+        <button class="mini-btn ok" onclick="saveNewContact()">Guardar contacto</button>
       </div>
       <div id="ct-feedback" style="font-size:var(--fs-xs);color:var(--sub)">Haz clic en un contacto para escribirle por correo/WhatsApp o editarlo.</div>
       <div id="contacts-box" class="scroll-y" style="max-height:150px"></div>
 
-      <div class="card-h" style="margin-top:4px"><span>MENSAJERÍA RÁPIDA (WHATSAPP Y DISCORD)</span></div>
+      <div class="card-h" style="margin-top:4px"><span>Mensajes rápidos (WhatsApp y Discord)</span></div>
       <div class="f-row">
         <input id="wa-target" placeholder="Contacto o teléfono..." style="width:155px">
         <input id="wa-msg" placeholder="Mensaje para WhatsApp..." style="flex:1">
-        <button class="mini-btn" onclick="confirmWhatsApp()">Enviar WhatsApp</button>
+        <button class="mini-btn" onclick="confirmWhatsApp()">Enviar por WhatsApp</button>
         <button class="mini-btn" onclick="if(api()) api().open_discord()">Abrir Discord</button>
       </div>
     </div>
@@ -650,8 +629,8 @@
   <div id="view-games" class="view-pane sub-grid">
     <div class="card">
       <div class="card-h">
-        <span>PLATAFORMAS Y ESPACIO EN DISCO</span>
-        <button class="mini-btn" onclick="if(api()) api().get_games_and_norton_state()">Escanear Bibliotecas</button>
+        <span>Plataformas y espacio en disco</span>
+        <button class="mini-btn" onclick="if(api()) api().get_games_and_norton_state()">Buscar juegos</button>
       </div>
       <div id="platforms-box" style="font-size:var(--fs-sm);color:var(--sub)">Cargando estado de Steam, Epic Games y unidades...</div>
       <div class="f-row">
@@ -669,7 +648,7 @@
                onkeydown="if(event.key==='Enter') searchGameStore()">
         <button class="mini-btn" onclick="searchGameStore()">Buscar</button>
       </div>
-      <div class="card-h" style="margin-top:8px"><span>SEGURIDAD NORTON</span></div>
+      <div class="card-h" style="margin-top:8px"><span>Seguridad (Norton)</span></div>
       <div id="norton-box" style="font-size:var(--fs-sm);color:var(--sub)">Comprobando Norton...</div>
       <div class="f-row">
         <button class="mini-btn" onclick="if(api()) api().norton_action(false)">Abrir Norton</button>
@@ -678,7 +657,7 @@
     </div>
 
     <div class="card">
-      <div class="card-h"><span>JUEGOS DETECTADOS EN EL EQUIPO</span></div>
+      <div class="card-h"><span>Juegos detectados</span></div>
       <div id="games-list" class="scroll-y"></div>
     </div>
   </div>
@@ -770,7 +749,7 @@
 <div id="modal-notices" class="modal-bg" onclick="if(event.target===this) closeModals()">
   <div class="modal-card">
     <div class="card-h">
-      <span>AVISOS Y ANUNCIOS DEL CAMPUS MOODLE</span>
+      <span>Avisos de Moodle</span>
       <div class="f-row">
         <button class="mini-btn" onclick="syncMoodleFull()">Sincronizar Ahora</button>
         <a onclick="closeModals()">CERRAR</a>
@@ -783,7 +762,7 @@
 <!-- MODAL: REDACTAR CORREO -->
 <div id="modal-compose" class="modal-bg" onclick="if(event.target===this) closeModals()">
   <div class="modal-card">
-    <div class="card-h"><span>REDACTAR CORREO (CONFIRMACIÓN OBLIGATORIA)</span><a onclick="closeModals()">CERRAR</a></div>
+    <div class="card-h"><span>Redactar correo</span><a onclick="closeModals()">CERRAR</a></div>
     <div class="cfg-section">
       <div class="f-row">
         <input id="em-to" placeholder="Destinatarios separados por coma..." style="flex:1">
@@ -805,7 +784,7 @@
 <!-- MODAL: CONFIG. MOODLE Y CORREO -->
 <div id="modal-accounts" class="modal-bg" onclick="if(event.target===this) closeModals()">
   <div class="modal-card acc-card" role="dialog" aria-labelledby="mdl-title">
-    <div class="card-h"><span id="mdl-title">CUENTA DE MOODLE</span><a onclick="closeModals()">CERRAR</a></div>
+    <div class="card-h"><span id="mdl-title">Cuenta de Moodle</span><a onclick="closeModals()">CERRAR</a></div>
 
     <form id="mdl-form" class="cfg-section" novalidate onsubmit="event.preventDefault(); saveMoodleAccount(false);">
       <div class="sp-head">
@@ -868,7 +847,7 @@
 
 <div id="modal-mail" class="modal-bg" onclick="if(event.target===this) closeModals()">
   <div class="modal-card acc-card" role="dialog" aria-labelledby="mail-title">
-    <div class="card-h"><span id="mail-title">CUENTA DE CORREO</span><a onclick="closeModals()">CERRAR</a></div>
+    <div class="card-h"><span id="mail-title">Cuenta de correo</span><a onclick="closeModals()">CERRAR</a></div>
     <form id="mail-form" class="cfg-section" novalidate onsubmit="event.preventDefault(); saveMailAccount(true);">
       <div class="sp-head">
         <div class="cfg-section-title">Tu correo</div>
@@ -936,7 +915,7 @@
 <!-- MODAL: OPTIMIZADOR -->
 <div id="modal-optimizer" class="modal-bg" onclick="if(event.target===this) closeModals()">
   <div class="modal-card">
-    <div class="card-h"><span>OPTIMIZAR JARVIS · DIAGNÓSTICO DE RECURSOS</span><a onclick="closeModals()">CERRAR</a></div>
+    <div class="card-h"><span>Optimizar JARVIS</span><a onclick="closeModals()">CERRAR</a></div>
     <div id="opt-report" class="mail-viewer">Analizando CPU, RAM, GPU y procesos...</div>
   </div>
 </div>
@@ -945,7 +924,7 @@
 <div id="modal-settings" class="modal-bg" onclick="if(event.target===this) closeModals()">
   <div class="modal-card">
     <div class="card-h">
-      <span>AJUSTES DE JARVIS</span>
+      <span>Ajustes de JARVIS</span>
       <a onclick="closeModals()">CERRAR</a>
     </div>
 
@@ -1400,6 +1379,18 @@
         <div id="backup-msg" class="sp-msg" role="status" aria-live="polite"></div>
         <div class="sp-hint">Al exportar se guardan voz, asistente, audio, tiempo y apariencia (no contraseñas). Al restaurar se conservan las voces que hayas importado.</div>
       </div>
+
+      <div class="cfg-section">
+        <div class="sp-head">
+          <div class="cfg-section-title">Actualizaciones</div>
+          <span id="app-version" class="sp-hint"></span>
+        </div>
+        <label class="sp-switch"><input type="checkbox" data-setting="auto_update_check"><span class="sp-track"></span><span>Buscar versiones nuevas al arrancar</span></label>
+        <div class="f-row">
+          <button type="button" class="mini-btn ok" onclick="checkUpdatesNow(this)">Buscar actualizaciones</button>
+          <span id="update-check-msg" class="sp-msg"></span>
+        </div>
+      </div>
     </div>
   </div>
 </div>
@@ -1462,7 +1453,7 @@ function togglePassVisibility(inputId, btnEl) {
 
 function updateClock() {
   const d = new Date();
-  document.getElementById('top-date').textContent = d.toLocaleDateString('es-ES', { weekday: 'long', day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase();
+  document.getElementById('top-date').textContent = (t => t.charAt(0).toUpperCase() + t.slice(1))(d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }));
   document.getElementById('top-time').textContent = d.toTimeString().slice(0, 8);
 }
 updateClock();
@@ -1561,6 +1552,7 @@ function updateTelemetry(t) {
   if (!t) return;
   document.getElementById('ov-cpu').textContent = t.cpu + '%';
   document.getElementById('ov-ram').textContent = t.ram + '%';
+  setBar('bar-cpu', t.cpu); setBar('bar-ram', t.ram);
   document.getElementById('ov-up').textContent = t.uptime;
   document.getElementById('bot-engine').textContent = `MOTOR: ${t.device} · ${t.model} (${t.provider})`;
   document.getElementById('at-engine').textContent = `${t.device} · ${t.model}`;
@@ -1569,19 +1561,63 @@ function updateTelemetry(t) {
 function setStats(st) {
   if (!st) return;
   document.getElementById('ov-disk').textContent = st.disk + '%';
+  setBar('bar-disk', st.disk);
   if (st.gpu && st.gpu.available) {
-    document.getElementById('ov-gpu').textContent = `${st.gpu.util_pct}% (${st.gpu.temp_c}°C)`;
+    document.getElementById('ov-gpu').textContent = `${st.gpu.util_pct}% · ${st.gpu.temp_c}°`;
+    setBar('bar-gpu', st.gpu.util_pct);
   }
 }
 
 function setForecast() {}
 
+function prettyDate(iso) {
+  if (!/^\d{4}-\d{2}-\d{2}/.test(iso || '')) return iso || '';
+  const d = new Date(iso.slice(0, 10) + 'T00:00:00');
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const diff = Math.round((d - today) / 86400000);
+  if (diff === 0) return 'Hoy';
+  if (diff === 1) return 'Mañana';
+  if (diff === -1) return 'Ayer';
+  return d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+}
+
+function setBar(id, pct) {
+  const el = document.getElementById(id);
+  if (el) el.style.width = Math.max(0, Math.min(100, Number(pct) || 0)) + '%';
+}
+
+function showActivity(which) {
+  const voice = which !== 'log';
+  document.getElementById('voice-hist').hidden = !voice;
+  document.getElementById('log-box').hidden = voice;
+  document.getElementById('act-tab-voice').classList.toggle('active', voice);
+  document.getElementById('act-tab-log').classList.toggle('active', !voice);
+}
+
 function setWeather(w) {
   if (w && w.temp) document.getElementById('bot-weather').textContent = `${w.city || 'Tiempo'}: ${w.temp} (${w.desc})`;
 }
 
+function friendlyStatus(txt) {
+  const u = String(txt || '').toUpperCase();
+  if (u.includes('MUTE') || u.includes('SILENC')) return 'Silenciado';
+  if (u.includes('THINK') || u.includes('PROCES')) return 'Pensando…';
+  if (u.includes('PLAN')) return 'Planificando…';
+  if (u.includes('EXEC') || u.includes('RESPOND')) return 'Ejecutando…';
+  if (u.includes('LISTEN') || u.includes('ESCUCH')) return 'Escuchando…';
+  if (u.includes('STANDBY') || u.includes('ESPERA')) return 'Di «Hey Jarvis»';
+  const t = String(txt || '');
+  return t === t.toUpperCase() ? t.charAt(0) + t.slice(1).toLowerCase() : t;
+}
+
+const GENERIC_STATUS = ['Silenciado', 'Pensando…', 'Planificando…', 'Ejecutando…', 'Escuchando…', 'Di «Hey Jarvis»'];
+
 function setCoreStatus(txt) {
-  document.getElementById('core-status').textContent = txt;
+  const el = document.getElementById('core-status');
+  const nice = friendlyStatus(txt);
+  el.textContent = nice;
+  // El chip de estado ya muestra los estados básicos; aquí solo texto con información extra.
+  el.hidden = GENERIC_STATUS.includes(nice) && nice !== 'Silenciado';
   const u = String(txt || '').toUpperCase();
   ['ps-listen', 'ps-think', 'ps-plan', 'ps-exec'].forEach(id => document.getElementById(id).classList.remove('active'));
   if (u.includes('THINK')) document.getElementById('ps-think').classList.add('active');
@@ -1592,9 +1628,9 @@ function setCoreStatus(txt) {
 
 function updatePipelineStep(key, status, detail) {
   if (status === 'active' && detail) {
-    document.getElementById('at-status-line').textContent = `STATUS: ${detail.toUpperCase()}`;
+    document.getElementById('at-status-line').textContent = detail;
   } else if (status === 'idle' || status === 'done') {
-    document.getElementById('at-status-line').textContent = 'STATUS: READY FOR ACADEMIC WORKFLOW';
+    document.getElementById('at-status-line').textContent = 'Listo';
   }
 }
 
@@ -1652,12 +1688,12 @@ function _refreshAlertsFeed() {
   const box = document.getElementById('alerts-list');
   const items = [];
   runtimeAlerts.slice(0, 5).forEach(a => {
-    items.push(`<div class="alert-box"><b>[${escHtml(a.tag)}] ${escHtml(a.title)}</b><span>${escHtml(a.sub)}</span></div>`);
+    items.push(`<div class="alert-box"><b>${escHtml(a.title)}</b><span>${escHtml(a.tag)} · ${escHtml(a.sub)}</span></div>`);
   });
   moodleNotices.slice(0, 6).forEach((n, idx) => {
-    items.push(`<div class="alert-box" onclick="openNoticeDetail(${idx})"><b>[MOODLE · ${escHtml(n.subject || 'Campus')}] ${escHtml(n.title)}</b><span>${escHtml((n.date || '') + ' · ' + (n.author || 'Aviso'))}</span></div>`);
+    items.push(`<div class="alert-box" onclick="openNoticeDetail(${idx})"><b>${escHtml(n.title)}</b><span>${escHtml((n.subject || 'Moodle') + ' · ' + (n.date || ''))}</span></div>`);
   });
-  box.innerHTML = items.join('') || '<span style="color:var(--dim)">Sin avisos pendientes.</span>';
+  box.innerHTML = items.join('') || '<div class="empty-hint">No tienes avisos.</div>';
 }
 
 function pushAlert(a) {
@@ -1715,7 +1751,7 @@ function ensureSubjectOption(subj) {
 function _resetSelectedTaskStage() {
   selectedTask = null;
   currentAttachments = [];
-  document.getElementById('active-task-title').textContent = 'ACTIVIDAD MOODLE ACTIVA';
+  document.getElementById('active-task-title').textContent = 'Ninguna tarea seleccionada';
   document.getElementById('active-task-sub').textContent = 'SIN TAREAS PENDIENTES';
   document.getElementById('at-subj').textContent = '---';
   document.getElementById('at-date').textContent = '---';
@@ -1735,10 +1771,10 @@ function renderAgenda(payload) {
 
   document.getElementById('sched-list').innerHTML = allAgendaItems.slice(0, 6).map((it, idx) => `
     <div class="sched-item" style="cursor:pointer" onclick="selectTaskByIndex(${idx})">
-      <span>${escHtml((it.title || it.text || '').slice(0, 26))}</span>
-      <b style="color:var(--cyan)">${escHtml(it.due_date || it.date || '')}</b>
+      <span>${escHtml((it.title || it.text || '').slice(0, 30))}</span>
+      <b style="color:var(--accent-text)">${escHtml(prettyDate(it.due_date || it.date || ''))}</b>
     </div>
-  `).join('') || '<span style="color:var(--dim)">Sin eventos próximos.</span>';
+  `).join('') || '<div class="empty-hint">Nada pendiente. 🎉</div>';
 
   document.getElementById('active-tasks-list').innerHTML = allAgendaItems.map((it, idx) => {
     const isSel = selectedTask && ((selectedTask.id && it.id === selectedTask.id) || selectedTask === it);
@@ -1747,10 +1783,9 @@ function renderAgenda(payload) {
       <div class="task-prog-item ${isSel ? 'selected' : ''}" onclick="selectTaskByIndex(${idx})">
         <div class="task-top">
           <b>${escHtml(it.title || it.text)}</b>
-          <span style="color:var(--cyan);font-size:10px">${escHtml(due)}</span>
+          <span style="color:var(--accent-text);font-size:var(--fs-xs);white-space:nowrap">${escHtml(prettyDate(due))}</span>
         </div>
-        <small style="color:var(--sub)">${escHtml(it.subject || it.source || 'General')} · ${escHtml(it.kind || 'tarea')}</small>
-        <div class="prog-bar"><div class="prog-fill" style="width:${it.source === 'moodle' ? '60%' : '30%'}"></div></div>
+        <small style="color:var(--sub)">${escHtml(it.subject || (it.source === 'moodle' ? 'Moodle' : 'Agenda'))} · ${escHtml(it.kind || 'tarea')}</small>
         <div class="task-actions" onclick="event.stopPropagation()">
           <button class="mini-btn ok" title="Marcar completada" onclick="completeTaskByIndex(${idx})">✓ Hecha</button>
           <button class="mini-btn" onclick="editTaskByIndex(${idx})">Editar</button>
@@ -1758,7 +1793,7 @@ function renderAgenda(payload) {
         </div>
       </div>
     `;
-  }).join('') || '<span style="color:var(--dim)">No hay tareas pendientes.</span>';
+  }).join('') || '<div class="empty-hint">No tienes tareas pendientes. Pulsa «+ Nueva» o vincula tu Moodle.</div>';
 
   if (allAgendaItems.length) {
     const foundIdx = selectedTask
@@ -1782,8 +1817,8 @@ function selectTaskByIndex(idx) {
   const due = it.due_date || it.date || 'Sin fecha';
   const openDt = it.open_date ? ` (Apertura: ${it.open_date})` : '';
   const timePart = it.start_time ? ` · ${it.start_time}` : '';
-  document.getElementById('active-task-title').textContent = (it.title || it.text || 'ACTIVIDAD').toUpperCase();
-  document.getElementById('active-task-sub').textContent = `PROCEDENCIA: ${(it.source || 'AGENDA').toUpperCase()}`;
+  document.getElementById('active-task-title').textContent = it.title || it.text || 'Tarea';
+  document.getElementById('active-task-sub').textContent = it.source === 'moodle' ? 'Desde Moodle' : 'Desde tu agenda';
   document.getElementById('at-subj').textContent = it.subject || 'Sin asignatura';
   document.getElementById('at-date').textContent = `${due}${timePart}${openDt}`;
   document.getElementById('at-kind').textContent = `${it.kind || 'tarea'} · ${it.priority || 'media'}`;
@@ -2111,7 +2146,7 @@ function editContactByIdx(idx) {
   document.getElementById('ct-name').value = c.name || '';
   document.getElementById('ct-email').value = c.email || '';
   document.getElementById('ct-phone').value = c.phone || '';
-  renderContactFeedback({ ok: true, message: `Editando contacto '${c.name}'. Modifica los campos y pulsa Guardar Contacto.` });
+  renderContactFeedback({ ok: true, message: `Editando contacto '${c.name}'. Modifica los campos y pulsa Guardar contacto.` });
 }
 
 function deleteContactByIdx(idx) {
@@ -2290,7 +2325,7 @@ function applyMuteState(flag) {
   isMuted = !!flag;
   const btn = document.getElementById('emerg-btn');
   btn.classList.toggle('active', isMuted);
-  btn.textContent = isMuted ? 'REACTIVATE JARVIS (UNMUTE)' : 'EMERGENCY STOP (MUTE)';
+  btn.textContent = isMuted ? 'Reactivar JARVIS' : 'Silenciar JARVIS';
   document.getElementById('r-tri').setAttribute('stroke', isMuted ? '#ef4444' : 'var(--accent)');
   if (isMuted) {
     if (window.speechSynthesis) {
@@ -2549,7 +2584,7 @@ const WebMicBridge = {
       this.sessionActive = false;
       this.updateButtonUi();
       setScore(0);
-      setCoreStatus('STANDBY · DI "JARVIS" O PULSA 🎙️');
+      setCoreStatus('STANDBY');
       appendLogLine('Sesión de voz en espera tras 10s de silencio (di "Jarvis" o pulsa 🎙️ Hablar).');
     }, this.SILENCE_MS);
   },
@@ -2689,7 +2724,7 @@ const WebMicBridge = {
       setScore(0);
       setAssistantAnswer('De acuerdo, quedo a la espera.');
       await this.speakBrowser('De acuerdo, quedo a la espera.');
-      setCoreStatus('STANDBY · DI "JARVIS" O PULSA 🎙️');
+      setCoreStatus('STANDBY');
       return;
     }
 
@@ -2760,7 +2795,7 @@ const WebMicBridge = {
       if (interim.trim()) {
         if (this.sessionActive) {
           this.armSilenceTimeout();
-          setCoreStatus('LISTENING · "' + interim.trim().slice(0, 38).toUpperCase() + '"');
+          setCoreStatus('«' + interim.trim().slice(0, 60) + '»');
         } else if (this.extractWake(interim).woke) {
           onWakeDetected();
         }
@@ -2904,5 +2939,6 @@ function sendCmd() {
 </script>
 <script src="settings_panel.js"></script>
 <script src="accounts_panel.js"></script>
+<script src="hud_modern.js"></script>
 </body>
 </html>

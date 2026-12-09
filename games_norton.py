@@ -1,5 +1,6 @@
 import json
 import os
+import sys
 import re
 import shutil
 import subprocess
@@ -101,6 +102,13 @@ def detect_game_platforms() -> dict[str, Any]:
             if os.path.isfile(p):
                 epic_exe = p
                 break
+
+    if sys.platform == "darwin":  # macOS: aplicaciones en /Applications o ~/Applications
+        for base in ("/Applications", os.path.expanduser("~/Applications")):
+            if not steam_exe and os.path.isdir(os.path.join(base, "Steam.app")):
+                steam_exe = os.path.join(base, "Steam.app")
+            if not epic_exe and os.path.isdir(os.path.join(base, "Epic Games Launcher.app")):
+                epic_exe = os.path.join(base, "Epic Games Launcher.app")
 
     return {
         "steam_installed": bool(steam_exe),

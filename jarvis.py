@@ -34,6 +34,7 @@ import outlook_bridge as outlk
 import conversation_memory as cmem
 import moodle_account as macc
 import system_optimizer as sysopt
+import updater
 import voice_engine as vox
 
 try:
@@ -133,6 +134,7 @@ HISTORY_LIMIT = 10             # mensajes recientes enviados literalmente (el re
 MEMORY_IDLE_MIN = 30           # minutos sin hablar tras los que empieza una conversación nueva
 LLM_TEMPERATURE = 0.4
 SOUND_CUES = True              # pitidos al empezar/terminar de escuchar
+AUTO_UPDATE_CHECK = True       # buscar versiones nuevas en GitHub al arrancar
 MAX_EMPTY_TURNS = 3            # turnos seguidos de ruido sin texto que cierran la sesión
 REPLY_STYLE = "breve"          # breve | normal | detallado
 USER_NAME = ""
@@ -719,6 +721,7 @@ SETTINGS_SPEC: dict[str, tuple[str, str, Any, Any, Any]] = {
     "post_speak_pause": ("POST_SPEAK_PAUSE", "float", 0.0, 3.0, 0.6),
     "wake_cooldown": ("WAKE_COOLDOWN", "float", 0.5, 6.0, 1.4),
     "sound_cues": ("SOUND_CUES", "bool", None, None, True),
+    "auto_update_check": ("AUTO_UPDATE_CHECK", "bool", None, None, True),
     # Tiempo y sincronización
     "weather_city": ("WEATHER_CITY_LABEL", "str", None, 60, "Madrid"),
     "weather_lat": ("WEATHER_LAT", "float", -90.0, 90.0, 40.4168),
@@ -1341,6 +1344,7 @@ def sync_moodle_into_agenda(force: bool = False) -> tuple[bool, str]:
     except Exception as exc:  # nunca dejar morir el hilo
         ok, msg = False, f"Error inesperado sincronizando Moodle: {exc}"
     _moodle_sync_state.update({"ok": ok, "message": msg, "ts": time.time()})
+    push_modules_status()
     notices = agb.load_moodle_notices()
     _enqueue_ui("moodle_notices", notices)
     if ok:
@@ -1455,6 +1459,12 @@ def load_models() -> None:
 
     outlk.OutlookMailWatcher(_on_incoming_mail, shutdown, poll_seconds=30).start()
     chub.MailWatcher(get_accounts_config, _on_incoming_mail, shutdown).start()
+
+    def _modules_loop() -> None:
+        while not shutdown.wait(60):
+            push_modules_status()
+
+    threading.Thread(target=_modules_loop, daemon=True).start()
     threading.Thread(target=_social_notifications_loop, daemon=True).start()
     threading.Thread(target=_periodic_maintenance_loop, daemon=True).start()
 
@@ -2890,6 +2900,77 @@ def handle_command(text: str) -> None:
 # --------------------------------------------------------------------------- #
 # 8. API completa para el HUD y Orb
 # --------------------------------------------------------------------------- #
+def modules_status() -> list[dict[str, Any]]:
+    """Estado REAL de cada módulo para el panel «Módulos conectados».
+    state: on (activo), warn (configurado con error), off (sin configurar / no detectado)."""
+    out: list[dict[str, Any]] = []
+    # Moodle
+    mc = agb.get_moodle_credentials()
+    if not mc["url"]:
+        out.append({"id": "moodle", "label": "Moodle", "state": "off", "detail": "Sin configurar"})
+    elif _moodle_sync_state.get("ok") is False:
+        out.append({"id": "moodle", "label": "Moodle", "state": "warn", "detail": "Error al sincronizar"})
+    else:
+        out.append({"id": "moodle", "label": "Moodle", "state": "on", "detail": "Activo"})
+    # Correo
+    try:
+        mail = get_mail_config()
+        mail_ok = bool(mail["email"] and (mail["has_password"] or (mail["mail_mode"] == "outlook" and mail["outlook_available"])))
+    except Exception:
+        mail_ok = False
+    out.append({"id": "mail", "label": "Correo", "state": "on" if mail_ok else "off", "detail": "Activo" if mail_ok else "Sin configurar"})
+    # Teléfono / puente móvil
+    try:
+        ph = chub.get_phone_settings()
+        running = bool(ph.get("server_running"))
+        has_phone = bool(ph.get("user_phone"))
+    except Exception:
+        running, has_phone = False, False
+    if running and has_phone:
+        out.append({"id": "phone", "label": "Teléfono y puente móvil", "state": "on", "detail": "Activo"})
+    elif running:
+        out.append({"id": "phone", "label": "Teléfono y puente móvil", "state": "warn", "detail": "Falta tu número"})
+    else:
+        out.append({"id": "phone", "label": "Teléfono y puente móvil", "state": "off", "detail": "Apagado"})
+    # Agenda (local)
+    try:
+        n = len(get_sorted_agenda_items(include_done=False))
+    except Exception:
+        n = 0
+    out.append({"id": "agenda", "label": "Agenda", "state": "on", "detail": f"{n} pendiente" + ("" if n == 1 else "s")})
+    # IA local
+    try:
+        ai_ok = bool(ollama_boot.is_running())
+    except Exception:
+        ai_ok = False
+    out.append({"id": "ai", "label": "IA local (Ollama)", "state": "on" if ai_ok else "off", "detail": "Activa" if ai_ok else "Apagada"})
+    # Juegos
+    try:
+        g = gnor.detect_game_platforms()
+        names = [n for n, k in (("Steam", "steam_installed"), ("Epic", "epic_installed")) if g.get(k)]
+    except Exception:
+        names = []
+    out.append({"id": "games", "label": "Steam / Epic Games", "state": "on" if names else "off",
+                "detail": " + ".join(names) if names else "No detectados"})
+    return out
+
+
+def push_modules_status() -> None:
+    try:
+        _enqueue_ui("modules_state", modules_status())
+    except Exception:
+        pass
+
+
+def _startup_update_check() -> None:
+    if shutdown.wait(8) or not AUTO_UPDATE_CHECK:
+        return
+    info = updater.check_for_update()
+    if info.get("available"):
+        ui_log(f"Hay una versión nueva de JARVIS: {info['latest']} (tienes {info['current']}).")
+        _enqueue_ui("update_available", info)
+
+
 def moodle_overview(limit: int = 40) -> dict[str, Any]:
     """Tareas de Moodle pendientes (ordenadas por fecha de entrega) y avisos, para el panel y la voz."""
     today = datetime.date.today()
@@ -3415,6 +3496,30 @@ class HudApi:
         ui_log("Contraseña de Moodle eliminada del llavero.")
         return get_moodle_config()
 
+    def check_update(self) -> dict[str, Any]:
+        info = updater.check_for_update()
+        if info.get("available"):
+            _enqueue_ui("update_available", info)
+        return info
+
+    def apply_update(self) -> dict[str, Any]:
+        res = updater.apply_update(log=ui_log)
+        ui_log(res["message"])
+        if res.get("ok") and res.get("restart"):
+            def _restart() -> None:
+                time.sleep(2.0)
+                shutdown.set()
+                updater.restart_app()
+
+            threading.Thread(target=_restart, daemon=True).start()
+        return res
+
+    def app_version(self) -> str:
+        return updater.local_version()
+
+    def get_modules_status(self) -> list[dict[str, Any]]:
+        return modules_status()
+
     def get_moodle_overview(self) -> dict[str, Any]:
         return moodle_overview()
 
@@ -3476,6 +3581,7 @@ class HudApi:
             msg = "Cuenta de correo guardada (sin probar)."
         st = save_mail_config(clean_email, mode, imap_host, imap_port, smtp_host, smtp_port, password or None, preset)
         ui_log(f"Cuenta de correo guardada: {clean_email}")
+        push_modules_status()
         threading.Thread(target=lambda: _enqueue_ui("mail_list", fetch_unified_inbox(limit=20)), daemon=True).start()
         return {"ok": True, "field": "", "code": "ok", "message": msg, "state": st}
 
@@ -3493,6 +3599,7 @@ class HudApi:
     def save_phone_account(self, user_phone: str, user_alias: str = "Propietario", mobile_port: int = 8765) -> dict[str, Any]:
         ok, msg, st = chub.save_phone_settings(user_phone, user_alias, mobile_port)
         ui_log(msg)
+        push_modules_status()
         return {"ok": ok, "message": msg, "state": {k: v for k, v in st.items() if k != "token"}}
 
     def get_accounts_state(self) -> None:
@@ -3802,6 +3909,8 @@ _UI_DISPATCH: dict[str, str] = {
     "switch_view": "switchMainView",
     "settings_state": "renderSettingsState",
     "voice_state": "setVoiceState",
+    "modules_state": "renderModules",
+    "update_available": "showUpdateBanner",
 }
 
 
@@ -3932,6 +4041,8 @@ def _on_hud_loaded() -> None:
         },
     )
     call_js_fn("renderSettingsState", settings_snapshot())
+    threading.Thread(target=push_modules_status, daemon=True).start()
+    threading.Thread(target=_startup_update_check, daemon=True).start()
     call_js_fn("renderAgenda", _agenda_payload())
     call_js_fn("renderChannels", list_saved_channels())
     call_js_fn("renderAccountsConfig", get_accounts_config())

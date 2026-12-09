@@ -43,7 +43,7 @@ Si tienes [Homebrew](https://brew.sh), `install.sh` instala lo que falte (Python
 
 > ¿Es la primera vez que usas `git`? macOS te ofrecerá instalar las *Command Line Tools*: acepta y vuelve a pegar el comando.
 
-Para actualizar: `cd ~/JARVIS && git pull && bash install.sh`
+Para actualizar no tienes que hacer nada: JARVIS avisa cuando hay una versión nueva y se actualiza con un clic (o `git pull`).
 
 ### 🪟 Windows (recomendado: PowerShell + winget)
 
@@ -62,7 +62,7 @@ cd "$HOME\JARVIS"; powershell -ExecutionPolicy Bypass -File install.ps1
 
 `install.ps1` instala con **winget** lo que falte (Python 3.12 y Ollama), prepara el entorno, descarga el modelo y crea un acceso directo **JARVIS** en el Escritorio y en el menú Inicio. Si prefieres no usar la terminal, descarga el ZIP (*Code › Download ZIP*), descomprímelo y haz doble clic en **`install.bat`**.
 
-Para actualizar: `cd "$HOME\JARVIS"; git pull; .\install.bat`
+JARVIS te avisará de cada versión nueva y se actualizará con un clic.
 
 ### 🐧 Linux
 
@@ -110,6 +110,7 @@ Ejecutable de Windows: `.venv\Scripts\python -m pip install pyinstaller` y `.ven
 | ✉️ **Correo y teléfono** | IMAP/SMTP con ajustes rápidos para Gmail, iCloud, Yahoo y Outlook. «Lee el último correo». |
 | 🗣️ **Voces** | Mujer, Hombre, **Robot** e importación de voces Piper (offline) o Edge TTS. |
 | ⚙️ **Ajustes completos** | Voz, asistente, audio, interfaz y sistema. Exportar, importar y restaurar. |
+| 🔄 **Se actualiza solo** | Avisa de cada versión nueva y se actualiza con un clic, conservando tu configuración y tu agenda. |
 | 🔐 **Privado y seguro** | IA y transcripción en local. Contraseñas en el **llavero del sistema**, nunca en archivos. |
 
 ### Ejemplos de órdenes
@@ -173,6 +174,7 @@ python tests/test_voice_session.py   # flujo de voz y cierre a los 10 s (audio s
 python tests/test_memory.py          # 2 horas de conversación simuladas
 python tests/test_moodle.py          # contra un servidor Moodle falso local
 python tests/test_mail_phone.py      # correo (IMAP/SMTP simulados) y teléfono
+python tests/test_updater.py         # actualizaciones por zip y por git pull
 ```
 
 Las pruebas se ejecutan automáticamente en cada *push* con GitHub Actions. Consulta [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md) y [CONTRIBUTING.md](CONTRIBUTING.md).
