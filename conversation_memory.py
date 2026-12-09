@@ -17,6 +17,9 @@ from typing import Callable
 SummarizeFn = Callable[[str, list[dict[str, str]]], str]
 
 
+MAX_STORED_CHARS = 6000  # un mensaje enorme (p. ej. un texto pegado) no debe inflar las siguientes peticiones
+
+
 def estimate_tokens(text: str) -> int:
     # Aproximación conservadora para español: ~3,5 caracteres por token.
     return int(len(text or "") / 3.5) + 4
@@ -24,6 +27,12 @@ def estimate_tokens(text: str) -> int:
 
 def _clip(text: str, n: int) -> str:
     text = " ".join((text or "").split())
+    return text if len(text) <= n else text[: n - 1].rstrip() + "…"
+
+
+def _clip_keep(text: str, n: int) -> str:
+    """Recorta sin aplanar los saltos de línea."""
+    text = text or ""
     return text if len(text) <= n else text[: n - 1].rstrip() + "…"
 
 
@@ -75,8 +84,8 @@ class ConversationMemory:
             self._maybe_reset(now)
             if not self.started_at:
                 self.started_at = now
-            self._recent.append({"role": "user", "content": user_text})
-            self._recent.append({"role": "assistant", "content": assistant_text})
+            self._recent.append({"role": "user", "content": _clip_keep(user_text, MAX_STORED_CHARS)})
+            self._recent.append({"role": "assistant", "content": _clip_keep(assistant_text, MAX_STORED_CHARS)})
             self.total_messages += 2
             self._last_ts = now
             overflow = len(self._recent) - max(2, self.window_messages)
@@ -108,7 +117,9 @@ class ConversationMemory:
         kept: list[dict[str, str]] = []
         for m in reversed(recent):
             cost = estimate_tokens(m["content"])
-            if kept and budget - cost < 0:
+            if budget - cost < 0:
+                if not kept and budget > 80:  # el último mensaje es muy largo: se recorta para que quepa
+                    kept.insert(0, {**m, "content": _clip_keep(m["content"], int((budget - 4) * 3.5))})
                 break
             kept.insert(0, m)
             budget -= cost

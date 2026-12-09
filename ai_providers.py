@@ -43,9 +43,16 @@ ANTHROPIC_VERSION = "2023-06-01"
 
 
 class ProviderError(Exception):
-    def __init__(self, message: str, field: str = "") -> None:
+    def __init__(self, message: str, field: str = "", status: int = 0, detail: str = "") -> None:
         super().__init__(message)
         self.field = field
+        self.status = status
+        self.detail = detail
+
+
+# Modelos de razonamiento de OpenAI (o1, o3, o4-mini, gpt-5…): no aceptan `max_tokens`
+# (usan `max_completion_tokens`) ni una `temperature` distinta de la de serie.
+_REASONING_RE = re.compile(r"^(?:openai/)?(?:o\d|gpt-5)", re.I)
 
 
 def new_id() -> str:
@@ -89,12 +96,17 @@ def _headers(p: dict[str, Any], api_key: str) -> dict[str, str]:
     return h
 
 
-def _request(url: str, headers: dict[str, str], body: dict[str, Any] | None = None, timeout: float = TIMEOUT) -> Any:
+def _request(url: str, headers: dict[str, str], body: dict[str, Any] | None = None, timeout: float | None = None) -> Any:
     data = json.dumps(body).encode("utf-8") if body is not None else None
     req = Request(url, data=data, headers=headers, method="POST" if body is not None else "GET")
     try:
-        with urlopen(req, timeout=timeout) as resp:
-            return json.loads(resp.read().decode("utf-8", errors="replace") or "{}")
+        with urlopen(req, timeout=timeout or TIMEOUT) as resp:
+            raw = resp.read().decode("utf-8", errors="replace")
+        try:
+            return json.loads(raw or "{}")
+        except ValueError:
+            raise ProviderError("Esa dirección responde, pero no es una API de IA (devuelve una página web). "
+                                "Revisa la URL: suele terminar en /v1.", "base_url") from None
     except HTTPError as exc:
         detail = ""
         try:
@@ -109,7 +121,7 @@ def _request(url: str, headers: dict[str, str], body: dict[str, Any] | None = No
             raise ProviderError("La API no encuentra ese modelo o esa URL. " + (detail or ""), "model") from None
         if exc.code == 429:
             raise ProviderError("Has superado el límite o el saldo de la API. " + (detail or ""), "") from None
-        raise ProviderError(f"Error {exc.code} de la API. {detail}".strip(), "") from None
+        raise ProviderError(f"Error {exc.code} de la API. {detail}".strip(), "", exc.code, detail or "") from None
     except (URLError, socket.timeout, TimeoutError, ssl.SSLError) as exc:
         reason = getattr(exc, "reason", exc)
         if isinstance(reason, socket.gaierror):
@@ -146,9 +158,27 @@ def chat(p: dict[str, Any], api_key: str, messages: list[dict[str, str]],
         parts = [b.get("text", "") for b in data.get("content", []) if isinstance(b, dict) and b.get("type") == "text"]
         return "".join(parts).strip()
 
-    body = {"model": p["model"], "messages": messages, "max_tokens": int(max_tokens),
-            "temperature": float(temperature)}
-    data = _request(p["base_url"] + "/chat/completions", _headers(p, api_key), body)
+    reasoning = bool(_REASONING_RE.match(p["model"]))
+    body: dict[str, Any] = {"model": p["model"], "messages": messages}
+    if reasoning:
+        body["max_completion_tokens"] = max(int(max_tokens) * 8, 1024)  # el razonamiento también gasta tokens
+    else:
+        body["max_tokens"] = int(max_tokens)
+        body["temperature"] = float(temperature)
+    url = p["base_url"] + "/chat/completions"
+    try:
+        data = _request(url, _headers(p, api_key), body)
+    except ProviderError as exc:
+        low = exc.detail.lower()
+        if exc.status != 400 or not any(k in low for k in ("max_tokens", "temperature", "unsupported")):
+            raise
+        # Modelo que no admite esos parámetros: se reintenta con los de los modelos nuevos.
+        body.pop("temperature", None)
+        if "max_tokens" in body:
+            body["max_completion_tokens"] = max(int(body.pop("max_tokens")) * 8, 1024)
+        else:
+            body.pop("max_completion_tokens", None)
+        data = _request(url, _headers(p, api_key), body)
     try:
         return str(data["choices"][0]["message"]["content"] or "").strip()
     except (KeyError, IndexError, TypeError):
@@ -157,4 +187,4 @@ def chat(p: dict[str, Any], api_key: str, messages: list[dict[str, str]],
 
 def test(p: dict[str, Any], api_key: str) -> str:
     """Prueba real: pide una respuesta mínima. Devuelve el texto recibido."""
-    return chat(p, api_key, [{"role": "user", "content": "Responde solo: OK"}], max_tokens=8, temperature=0)
+    return chat(p, api_key, [{"role": "user", "content": "Responde solo: OK"}], max_tokens=16, temperature=0)

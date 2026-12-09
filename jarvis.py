@@ -355,6 +355,11 @@ def norm(s: Any) -> str:
     return "".join(c for c in s_norm if unicodedata.category(c) != "Mn")
 
 
+def _exit_norm(s: Any) -> str:
+    """Normaliza para detectar despedidas: «Gracias, Jarvis.» → «gracias jarvis»."""
+    return " ".join(re.sub(r"[^\w\s]", " ", norm(s)).split())
+
+
 def _channel_key(s: str) -> str:
     return re.sub(r"[^a-z0-9]+", " ", norm(s)).strip()
 
@@ -777,8 +782,8 @@ def _coerce_setting(key: str, value: Any) -> Any:
         return bool(value)
     if kind == "int":
         try:
-            return int(max(lo, min(hi, round(float(value)))))
-        except (TypeError, ValueError):
+            return int(max(lo, min(hi, round(max(-1e12, min(1e12, float(value)))))))
+        except (TypeError, ValueError, OverflowError):
             return default
     if kind == "float":
         try:
@@ -1825,7 +1830,7 @@ def _run_voice_session(
 
     if prefetched_cmd is not None:
         if prefetched_cmd:
-            if any(p in norm(prefetched_cmd) for p in SESSION_EXIT_PHRASES):
+            if any(p in _exit_norm(prefetched_cmd) for p in SESSION_EXIT_PHRASES):
                 speak("De acuerdo, quedo a la espera.")
                 return
             handle_command(prefetched_cmd)
@@ -1849,7 +1854,7 @@ def _run_voice_session(
                 text, conf = transcribe_step(audio)
                 direct_cmd = strip_wake(text) if text else ""
                 if direct_cmd and conf >= MIN_CONFIDENCE:
-                    if any(p in norm(direct_cmd) for p in SESSION_EXIT_PHRASES):
+                    if any(p in _exit_norm(direct_cmd) for p in SESSION_EXIT_PHRASES):
                         speak("De acuerdo, quedo a la espera.")
                         return
                     handle_command(direct_cmd)
@@ -1898,7 +1903,7 @@ def _run_voice_session(
                 first_turn = False
             continue
 
-        norm_cmd = norm(command).strip(PUNCT)
+        norm_cmd = _exit_norm(command)
         if any(norm_cmd == p or norm_cmd.startswith(p + " ") for p in SESSION_EXIT_PHRASES):
             speak("Perfecto, avísame cuando necesites algo.")
             return
@@ -2373,7 +2378,8 @@ def format_week_and_pending_answer(
     if not items:
         return "No tienes actividades pendientes con ese filtro."
     summary = "; ".join(_describe_agenda_item(it, today) for it in items[:8])
-    return f"Tienes {len(items)} pendientes: {summary}."
+    n_items = len(items)
+    return f"Tienes {n_items} {'pendiente' if n_items == 1 else 'pendientes'}: {summary}."
 
 
 def format_moodle_notices_answer() -> str:
@@ -2561,6 +2567,59 @@ def time_answer() -> str:
     return f"Son las {now.tm_hour} en punto." if now.tm_min == 0 else f"Son las {now.tm_hour} y {now.tm_min}."
 
 
+_DIAS_ES = ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")
+_MESES_ES = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto",
+             "septiembre", "octubre", "noviembre", "diciembre")
+
+
+def date_answer() -> str:
+    d = datetime.date.today()
+    return f"Hoy es {_DIAS_ES[d.weekday()]}, {d.day} de {_MESES_ES[d.month - 1]} de {d.year}."
+
+
+_NOTE_VERB_RE = re.compile(
+    r"^\s*(?:ap[uú]nta(?:me)?|an[oó]ta(?:me)?|recu[eé]rda(?:me)?|a[nñ]ade)\s+(?:que\s+|una\s+|un\s+)?", re.I)
+_NOTE_TIME_RE = re.compile(
+    r"\s*\b(?:a\s+)?(?:las|la)\s+(\d{1,2})(?:[:.h](\d{2}))?"
+    r"(?:\s+y\s+(media|cuarto)|\s+menos\s+(cuarto))?"
+    r"(?:\s+(?:de\s+la\s+|por\s+la\s+)?(ma[nñ]ana|tarde|noche|madrugada)|\s*(?:h|horas)\b)?", re.I)
+_NOTE_DATE_RE = re.compile(
+    r"\s*\b(?:para\s+)?(?:el\s+|este\s+|pr[oó]ximo\s+|el\s+pr[oó]ximo\s+)?"
+    r"(?:pasado\s+ma[nñ]ana|ma[nñ]ana|hoy|lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo)\b", re.I)
+
+
+def parse_note_command(text: str) -> dict[str, Any] | None:
+    """«Apúntame estudiar física el jueves a las 6» →
+    {title: 'Estudiar física', date: jueves, start_time: '18:00'}. None si no es una nota."""
+    m = _NOTE_VERB_RE.match(text or "")
+    if not m:
+        return None
+    rest = text[m.end():].strip()
+    start_time = ""
+    tm = _NOTE_TIME_RE.search(rest)
+    if tm and 0 <= int(tm.group(1)) <= 23:
+        h, mi = int(tm.group(1)), int(tm.group(2) or 0)
+        if tm.group(3):
+            mi = 30 if tm.group(3).lower() == "media" else 15
+        part = norm(tm.group(5) or "")
+        if part in ("tarde", "noche") and h < 12:
+            h += 12
+        elif not part and 1 <= h <= 7:
+            h += 12  # «a las 6» sin más: por la tarde
+        if tm.group(4):  # «a la 1 menos cuarto» → 12:45
+            h, mi = (h - 1) % 24, 45
+        if mi < 60:
+            start_time = f"{h:02d}:{mi:02d}"
+            rest = (rest[:tm.start()] + " " + rest[tm.end():]).strip()
+    target_date = _parse_spanish_relative_date(rest)
+    title = _NOTE_DATE_RE.sub(" ", rest)
+    title = re.sub(r"\s+", " ", title).strip(" ,.;:-")
+    title = re.sub(r"\s+(?:para|el|a|de)$", "", title, flags=re.I).strip()
+    if not title:
+        return None
+    return {"title": title[:1].upper() + title[1:], "date": target_date, "start_time": start_time}
+
+
 # --------------------------------------------------------------------------- #
 # 5. Clasificador de órdenes locales (Voz + Texto + Puente Móvil)
 # --------------------------------------------------------------------------- #
@@ -2649,6 +2708,8 @@ def local_action(text: str) -> str | None:
         return weather_spoken_answer()
     if re.search(r"\bhora\b", t):
         return time_answer()
+    if re.search(r"\b(?:que dia es|que fecha es|a que (?:dia )?estamos|en que dia estamos|dime la fecha|fecha de hoy)\b", t):
+        return date_answer()
 
     # Volumen / Multimedia
     if re.search(r"\b(?:sube|aumenta)\s+(?:el\s+)?volumen\b", t):
@@ -2681,15 +2742,16 @@ def local_action(text: str) -> str | None:
         return moodle_spoken_summary()
 
     # Agenda general
-    note_m = re.match(r"^(?:apunta(?:me)?|anota(?:me)?|recuerdame|anade)\s+(?:que\s+|una\s+|un\s+)?(.+)$", t)
-    if note_m:
-        raw_note = note_m.group(1).strip()
-        target_date = _parse_spanish_relative_date(raw_note)
+    note = parse_note_command(text)
+    if note:
+        raw_note = norm(note["title"])
         kind = agb.normalizar_tipo_agenda(raw_note)
         subj = next((a for a in agb.ASIGNATURAS_OFICIALES if norm(a) in raw_note), "")
-        entry = agb.add_agenda_item_unified(title=raw_note, target_date=target_date, kind=kind, subject=subj)
+        entry = agb.add_agenda_item_unified(title=note["title"], target_date=note["date"], kind=kind,
+                                            subject=subj, start_time=note["start_time"])
         notify_agenda_refresh()
-        return f"Apuntado para el {target_date.strftime('%d/%m/%Y')}: {entry['title']}."
+        when = note["date"].strftime("%d/%m/%Y") + (f" a las {note['start_time']}" if note["start_time"] else "")
+        return f"Apuntado para el {when}: {entry['title']}."
 
     if "examen" in t or "examenes" in t:
         return format_week_and_pending_answer(only_exams=True)

@@ -2,6 +2,21 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [versionado semántico](https://semver.org/lang/es/).
 
+## [3.2.1] — 2026-12-09
+
+### Corregido
+- Despedidas como «Gracias, Jarvis.» o «Vale, gracias.» (con comas y puntos, como las transcribe Whisper) ya cierran la conversación.
+- «Apúntame estudiar física el jueves a las 6» guarda el título con acentos, sin la fecha dentro, y con la hora (18:00), así el recordatorio suena a su hora.
+- «¿Qué día es hoy?» responde la fecha en vez de leer la agenda.
+- «Tienes 1 pendiente» en singular.
+- Mi API: una URL que es una página web da un aviso claro en vez de fallar sin mensaje.
+- Mi API: los modelos nuevos de OpenAI (gpt-5, o3, o4-mini…) funcionan.
+- Un mensaje enorme (p. ej. un texto pegado) ya no dispara el tamaño de las siguientes peticiones a la IA.
+- Ajustes: valores infinitos en un archivo importado ya no provocan un error.
+
+### Añadido
+- `tests/test_estres.py`: 10 pruebas de estrés (121 comprobaciones).
+
 ## [3.2.0] — 2026-12-09
 
 ### Añadido

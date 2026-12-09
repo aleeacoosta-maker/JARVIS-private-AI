@@ -179,6 +179,7 @@ python tests/test_moodle.py          # contra un servidor Moodle falso local
 python tests/test_mail_phone.py      # correo (IMAP/SMTP simulados) y teléfono
 python tests/test_updater.py         # actualizaciones por zip y por git pull
 python tests/test_ai_api.py          # API propia (formatos OpenAI y Claude, servidores falsos)
+python tests/test_estres.py          # 10 pruebas de estrés: voz, órdenes, memoria, APIs, Moodle, agenda, ajustes, seguridad e interfaz
 ```
 
 Las pruebas se ejecutan automáticamente en cada *push* con GitHub Actions. Consulta [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md) y [CONTRIBUTING.md](CONTRIBUTING.md).
