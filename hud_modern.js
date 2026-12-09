@@ -164,6 +164,8 @@
       $(id).setAttribute('aria-invalid', 'true');
       $(id + '-err').textContent = r.message;
       if (id === 'api-base') $('api-base').closest('details').open = true;
+      apiStatus('Revisa el campo marcado en rojo.', 'err');   // el detalle ya está bajo el campo
+      return;
     }
     apiStatus(r.message, 'err');
   }

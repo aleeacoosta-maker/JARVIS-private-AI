@@ -2,6 +2,13 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [versionado semántico](https://semver.org/lang/es/).
 
+## [3.2.2] — 2026-12-09
+
+### Corregido
+- Decir solo «Hola» u «Oye, Jarvis» durante la conversación ya no se ignora: JARVIS contesta «Dime.».
+- Mi API: el error aparece una sola vez, bajo el campo que hay que corregir.
+- Mi API: si el modelo responde vacío en la prueba, se avisa para que elijas otro.
+
 ## [3.2.1] — 2026-12-09
 
 ### Corregido

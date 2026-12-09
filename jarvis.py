@@ -1889,6 +1889,11 @@ def _run_voice_session(
         set_voice_state("processing")
         text, conf = transcribe_step(audio)
         command = strip_wake(text) if text else ""
+        if not command and text and _exit_norm(text):
+            # Solo un saludo («Hola», «Oye, Jarvis»): se contesta en vez de ignorarlo.
+            empty_turns = 0
+            speak("Dime.")
+            continue
         if not command:
             empty_turns += 1
             set_voice_state("listening")
@@ -3706,7 +3711,9 @@ class HudApi:
         save_user_config()
         ui_log(f"API de IA activa: {prof['name']} · {prof['model']}")
         push_modules_status()
-        msg = f"Conectado con {prof['name']} ({prof['model']})." + (f" Respuesta de prueba: «{reply[:40]}»" if reply else "")
+        msg = f"Conectado con {prof['name']} ({prof['model']})." + (
+            f" Respuesta de prueba: «{reply[:40]}»" if reply else
+            (" Aviso: el modelo ha respondido vacío; si no contesta bien, prueba otro modelo." if verify else ""))
         return {"ok": True, "message": msg, "state": ai_api_state()}
 
     def set_active_ai_api(self, api_id: str) -> dict[str, Any]:

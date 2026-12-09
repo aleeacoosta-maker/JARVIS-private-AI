@@ -221,6 +221,12 @@ def t2_voz():
     check("chasquidos y ruido cortos (120) no dejan la sesión colgada", ev["secs"] < 45 and ev["states"][-1] == "idle", (ev["secs"], ev["states"][-2:]))
     ev = run([("voz", 1), ("silencio", 1.5), ("voz", 1), ("silencio", 20)], ["   ", "qué hora es"])
     check("transcripción con solo espacios no se toma como orden", ev["cmds"] == ["qué hora es"], ev["cmds"])
+    said = []
+    jarvis.speak = lambda t, force=False: said.append(t)
+    ev = run([("voz", 1), ("silencio", 1.5)] * 4 + [("silencio", 20)], ["Hola.", "Oye, Jarvis", "Buenas", "qué hora es"])
+    jarvis.speak = lambda t, force=False: None
+    check("saludos dentro de la conversación se contestan («Dime.») y no la cierran", ev["cmds"] == ["qué hora es"] and said.count("Dime.") == 3,
+          (ev["cmds"], said))
     for bye in ("Gracias, Jarvis.", "Vale, gracias.", "¡Adiós!", "Eso es todo, gracias."):
         ev = run([("voz", 1), ("silencio", 20)], [bye])
         check(f"despedida «{bye}» (como la escribe Whisper) cierra la sesión", ev["cmds"] == [], ev["cmds"])
@@ -329,7 +335,7 @@ def t5_api():
     # Errores 500, vacíos y null
     for model, want in (("cae-500", "500"), ("vacio", "formato"), ("texto-null", "")):
         ok, r = guard(f"modelo {model}", api.save_ai_api, {"preset": "custom", "name": model, "base_url": AI_BASE, "model": model}, GOOD, True)
-        check(f"respuesta «{model}» → no se guarda como si funcionara", ok and (not r["ok"] or want == ""), r)
+        check(f"respuesta «{model}» → no se guarda como si funcionara", ok and (not r["ok"] or "vacío" in r["message"]), r)
     # Modelos nuevos de OpenAI (gpt-5, o3…) que no aceptan max_tokens/temperature
     ok, r = guard("modelo de razonamiento", api.save_ai_api, {"preset": "custom", "name": "GPT5", "base_url": AI_BASE, "model": "gpt-5-nuevo"}, GOOD, True)
     check("modelos nuevos de OpenAI (gpt-5/o3) funcionan", ok and r["ok"], r)
@@ -627,7 +633,7 @@ def t10_interfaz(agenda_payload):
         pg.click("#api-save")
         pg.wait_for_timeout(600)
         msg = pg.evaluate("[...document.querySelectorAll('#view-general .acc-err, #api-status')].map(e=>e.textContent).join(' | ')")
-        check(f"guardar API vacía muestra qué falta («{msg.strip(' |')[:60]}»)", "clave" in msg.lower() or "falta" in msg.lower(), msg)
+        check("guardar API vacía: dice qué falta bajo el campo, sin repetirlo", msg.lower().count("falta la clave") == 1 and "revisa el campo" in msg.lower(), msg)
         pg.select_option("#api-preset", "custom")
         pg.fill("#api-base", AI_BASE)
         pg.fill("#api-key", GOOD)
