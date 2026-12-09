@@ -110,6 +110,8 @@ Ejecutable de Windows: `.venv\Scripts\python -m pip install pyinstaller` y `.ven
 | ✉️ **Correo y teléfono** | IMAP/SMTP con ajustes rápidos para Gmail, iCloud, Yahoo y Outlook. «Lee el último correo». |
 | 🗣️ **Voces** | Mujer, Hombre, **Robot** e importación de voces Piper (offline) o Edge TTS. |
 | ⚙️ **Ajustes completos** | Voz, asistente, audio, interfaz y sistema. Exportar, importar y restaurar. |
+| 🤖 **Tu propia IA** | Modelo local con Ollama o **tu API** (OpenAI, Claude, Gemini, Groq, OpenRouter, Mistral, DeepSeek…), desde la pestaña **General**. |
+| ⚡ **Rápido** | La interfaz aparece al instante y va a 60 fps; la voz termina de cargar en segundo plano. |
 | 🔄 **Se actualiza solo** | Avisa de cada versión nueva y se actualiza con un clic, conservando tu configuración y tu agenda. |
 | 🔐 **Privado y seguro** | IA y transcripción en local. Contraseñas en el **llavero del sistema**, nunca en archivos. |
 
@@ -134,7 +136,8 @@ Ejecutable de Windows: `.venv\Scripts\python -m pip install pyinstaller` y `.ven
 1. Acepta el permiso de **micrófono**.
 2. Pulsa **Moodle** y vincula tu cuenta. Si tu centro entra con Microsoft/Google, pega el enlace de *Calendario › Exportar calendario*.
 3. Pulsa **Correo**, elige tu proveedor y usa una **contraseña de aplicación**.
-4. En **⚙ Ajustes** (o `Ctrl/Cmd + ,`) elige voz, nombre, ciudad del tiempo y demás preferencias.
+4. ¿Prefieres otro modelo? En la pestaña **General › Modelo de IA** elige *Mi API*, pega tu clave y pulsa *Probar y guardar*.
+5. En **⚙ Ajustes** (o `Ctrl/Cmd + ,`) elige voz, nombre, ciudad del tiempo y demás preferencias.
 
 Todo se configura desde la app. Si lo prefieres, también puedes usar variables de entorno: copia [`.env.example`](.env.example) como `.env`.
 
@@ -161,8 +164,8 @@ Registros: `~/Library/Logs/JARVIS.log` (macOS). Si nada de esto lo arregla, [abr
 
 ## 🔐 Privacidad
 
-- Voz, transcripción e IA se procesan **en tu ordenador**. Solo salen a internet: síntesis de voz Edge TTS, el tiempo (Open-Meteo), Moodle y tu servidor de correo.
-- Las contraseñas van al **llavero del sistema** (Keychain, Administrador de credenciales de Windows o Secret Service). Nunca se guardan en el proyecto ni se envían a la interfaz.
+- Voz, transcripción e IA se procesan **en tu ordenador**. Solo salen a internet: síntesis de voz Edge TTS, el tiempo (Open-Meteo), Moodle, tu servidor de correo y, si la activas, tu API de IA.
+- Las contraseñas y claves de API van al **llavero del sistema** (Keychain, Administrador de credenciales de Windows o Secret Service). Nunca se guardan en el proyecto ni se envían a la interfaz.
 - `.gitignore` excluye todos tus datos personales. Para informar de una vulnerabilidad, consulta [SECURITY.md](SECURITY.md).
 
 ---
@@ -175,6 +178,7 @@ python tests/test_memory.py          # 2 horas de conversación simuladas
 python tests/test_moodle.py          # contra un servidor Moodle falso local
 python tests/test_mail_phone.py      # correo (IMAP/SMTP simulados) y teléfono
 python tests/test_updater.py         # actualizaciones por zip y por git pull
+python tests/test_ai_api.py          # API propia (formatos OpenAI y Claude, servidores falsos)
 ```
 
 Las pruebas se ejecutan automáticamente en cada *push* con GitHub Actions. Consulta [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md) y [CONTRIBUTING.md](CONTRIBUTING.md).

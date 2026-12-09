@@ -42,6 +42,7 @@ hiddenimports = [
     "moodle_account",
     "conversation_memory",
     "updater",
+    "ai_providers",
     "keyring",
     "chrome_mcp",
     "dotenv",

@@ -5,12 +5,24 @@ import threading
 import time
 from urllib.request import urlopen
 
-try:
-    import ollama
-    HAS_OLLAMA_PKG = True
-except ImportError:
-    ollama = None  # type: ignore[assignment]
-    HAS_OLLAMA_PKG = False
+import importlib.util
+
+
+class _LazyModule:
+    """Importa el paquete la primera vez que se usa (acelera el arranque)."""
+
+    def __init__(self, name: str) -> None:
+        self._name = name
+        self._mod = None
+
+    def __getattr__(self, attr: str):
+        if self._mod is None:
+            self._mod = importlib.import_module(self._name)
+        return getattr(self._mod, attr)
+
+
+HAS_OLLAMA_PKG = importlib.util.find_spec("ollama") is not None
+ollama = _LazyModule("ollama") if HAS_OLLAMA_PKG else None  # type: ignore[assignment]
 
 OLLAMA_HOST = os.environ.get("JARVIS_OLLAMA_URL", "http://127.0.0.1:11434").rstrip("/")
 OLLAMA_URL = f"{OLLAMA_HOST}/api/tags"

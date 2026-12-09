@@ -110,6 +110,10 @@ def send_orb(code: str) -> None:
         pass
 
 
+def orb_visible() -> bool:
+    return bool(_orb_visible)
+
+
 def send_orb_fn(fn_name: str, *args: Any) -> None:
     if _orb is None or not _orb_visible or (_shutdown is not None and _shutdown.is_set()):
         return

@@ -2,6 +2,17 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [versionado semántico](https://semver.org/lang/es/).
 
+## [3.2.0] — 2026-12-09
+
+### Añadido
+- Pestaña **General** con el estado del sistema, los módulos conectados y el modo de IA.
+- **Mi API**: conecta tu propio modelo (OpenAI, Claude, Gemini, Groq, OpenRouter, Mistral, DeepSeek o cualquier servidor compatible con OpenAI). La clave se guarda en el llavero del sistema; si la API falla, JARVIS responde con el modelo local.
+
+### Cambiado
+- Arranque mucho más rápido: la interfaz aparece al instante y la voz termina de cargar en segundo plano; Whisper y Ollama se cargan en paralelo.
+- Interfaz más fluida (de ~11 a 60 fps en reposo): actualizaciones agrupadas y sin efectos de desenfoque costosos.
+- La barra inferior solo deja el botón **Orb**; se quitan el cuadro de texto y los accesos rápidos.
+
 ## [3.1.1] — 2026-12-09
 
 ### Cambiado

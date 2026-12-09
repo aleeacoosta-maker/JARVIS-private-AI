@@ -27,14 +27,26 @@ from typing import Any
 
 import numpy as np
 
-try:
-    import edge_tts
+import importlib
+import importlib.util
 
-    HAS_EDGE_TTS = True
-except ImportError:
-    edge_tts = None  # type: ignore[assignment]
-    HAS_EDGE_TTS = False
 
+class _LazyModule:
+    def __init__(self, name: str) -> None:
+        self._name = name
+        self._mod = None
+
+    def __getattr__(self, attr: str):
+        if self._mod is None:
+            self._mod = importlib.import_module(self._name)
+        return getattr(self._mod, attr)
+
+
+# edge_tts (y aiohttp) tardan ~0,1-0,3 s en importarse: se cargan al hablar por primera vez.
+HAS_EDGE_TTS = importlib.util.find_spec("edge_tts") is not None
+edge_tts = _LazyModule("edge_tts") if HAS_EDGE_TTS else None  # type: ignore[assignment]
+
+os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 try:
     import pygame
 

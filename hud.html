@@ -358,6 +358,7 @@
 
     <nav class="nav-tabs" aria-label="Secciones">
       <button id="tab-command" class="tab-btn active" onclick="switchMainView('command')">Inicio</button>
+      <button id="tab-general" class="tab-btn" onclick="switchMainView('general')">General</button>
       <button id="tab-docs" class="tab-btn" onclick="switchMainView('docs')">Tareas y documentos</button>
       <button id="tab-comms" class="tab-btn" onclick="switchMainView('comms')">Correo y teléfono</button>
       <button id="tab-games" class="tab-btn" onclick="switchMainView('games')">Juegos</button>
@@ -378,23 +379,6 @@
   <div id="view-command" class="view-pane active main-grid">
     <!-- Columna izquierda -->
     <div class="col">
-      <div class="card">
-        <div class="card-h"><span>Sistema</span><span class="h-meta">Encendido <b id="ov-up" style="font-weight:600">0h 0m</b></span></div>
-        <div class="sys-grid">
-          <div class="sys-metric"><span>CPU</span><b id="ov-cpu">--%</b><div class="sys-bar"><i id="bar-cpu"></i></div></div>
-          <div class="sys-metric"><span>Memoria</span><b id="ov-ram">--%</b><div class="sys-bar"><i id="bar-ram"></i></div></div>
-          <div class="sys-metric"><span>Disco</span><b id="ov-disk">--%</b><div class="sys-bar"><i id="bar-disk"></i></div></div>
-          <div class="sys-metric"><span>Gráfica</span><b id="ov-gpu">—</b><div class="sys-bar"><i id="bar-gpu"></i></div></div>
-        </div>
-        <span id="ov-health" hidden></span>
-      </div>
-
-      <div class="card">
-        <div class="card-h"><span>Módulos conectados</span><span id="mod-count" class="h-meta"></span></div>
-        <div id="modules-list" class="mod-list" aria-live="polite"></div>
-        <div hidden><span id="st-moodle"></span><span id="st-mail"></span><span id="st-phone"></span></div>
-      </div>
-
       <div class="card" style="flex:1">
         <div class="card-h"><span>Próximas entregas</span><a onclick="if(api()) api().open_desktop_agenda()">Ver agenda</a></div>
         <div id="sched-list" class="scroll-y"></div>
@@ -485,21 +469,6 @@
         <div id="active-tasks-list" class="scroll-y"></div>
       </div>
 
-      <div class="card">
-        <div class="card-h"><span>Modelo de IA</span></div>
-        <div class="llm-seg">
-          <div id="llm-auto" class="llm-row selected" onclick="selectProvider('auto')"><span>Auto</span><b>ON</b></div>
-          <div id="llm-local" class="llm-row" onclick="selectProvider('local')"><span>Local</span><b>RTX</b></div>
-          <div id="llm-chatgpt" class="llm-row" onclick="selectProvider('chatgpt')"><span>ChatGPT</span><b>WEB</b></div>
-          <div id="llm-gemini" class="llm-row" onclick="selectProvider('gemini')"><span>Gemini</span><b>WEB</b></div>
-          <div id="llm-claude" class="llm-row" onclick="selectProvider('claude')"><span>Claude</span><b>WEB</b></div>
-        </div>
-        <div class="quick-row">
-          <button class="mini-btn" onclick="openModal('optimizer')">Optimizar</button>
-          <button class="mini-btn" onclick="switchMainView('comms')">Correo y teléfono</button>
-        </div>
-      </div>
-
       <div class="card" style="flex:1">
         <div class="card-h">
           <span>Actividad</span>
@@ -513,6 +482,106 @@
       </div>
 
       <button id="emerg-btn" class="emerg-btn" onclick="toggleMute()">Silenciar JARVIS</button>
+    </div>
+  </div>
+
+  <!-- VISTA: GENERAL -->
+  <div id="view-general" class="view-pane general-grid">
+    <div class="col">
+      <div class="card">
+        <div class="card-h"><span>Sistema</span><span class="h-meta">Encendido <b id="ov-up" style="font-weight:600">0h 0m</b></span></div>
+        <div class="sys-grid">
+          <div class="sys-metric"><span>CPU</span><b id="ov-cpu">--%</b><div class="sys-bar"><i id="bar-cpu"></i></div></div>
+          <div class="sys-metric"><span>Memoria</span><b id="ov-ram">--%</b><div class="sys-bar"><i id="bar-ram"></i></div></div>
+          <div class="sys-metric"><span>Disco</span><b id="ov-disk">--%</b><div class="sys-bar"><i id="bar-disk"></i></div></div>
+          <div class="sys-metric"><span>Gráfica</span><b id="ov-gpu">—</b><div class="sys-bar"><i id="bar-gpu"></i></div></div>
+        </div>
+        <span id="ov-health" hidden></span>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><span>Módulos conectados</span><span id="mod-count" class="h-meta"></span></div>
+        <div id="modules-list" class="mod-list" aria-live="polite"></div>
+        <div hidden><span id="st-moodle"></span><span id="st-mail"></span><span id="st-phone"></span></div>
+      </div>
+
+    </div>
+
+    <div class="col">
+      <div class="card ai-card">
+        <div class="card-h"><span>Modelo de IA</span><span id="ai-current" class="h-meta"></span></div>
+        <div class="ai-modes" role="radiogroup" aria-label="Qué IA responde">
+          <button type="button" class="ai-mode" data-mode="auto" role="radio"><b>Automático</b><span>Elige según la pregunta</span></button>
+          <button type="button" class="ai-mode" data-mode="local" role="radio"><b>Local</b><span>Ollama en tu ordenador · privado</span></button>
+          <button type="button" class="ai-mode" data-mode="api" role="radio"><b>Mi API</b><span>OpenAI, Claude, Gemini, Groq…</span></button>
+        </div>
+        <div class="sp-hint">«Local» funciona sin internet y nada sale de tu ordenador. Con «Mi API», tus preguntas se envían al proveedor que elijas.</div>
+
+        <div class="cfg-section-title" style="margin-top:6px">Mis APIs</div>
+        <div id="api-list" class="api-list"></div>
+
+        <form id="api-form" class="api-form" novalidate onsubmit="event.preventDefault(); saveApi(true);">
+          <div class="cfg-section-title" id="api-form-title">Añadir una API</div>
+          <div class="cfg-grid-2">
+            <div class="cfg-field">
+              <label for="api-preset">Proveedor</label>
+              <select id="api-preset" onchange="onApiPreset(this.value)"></select>
+            </div>
+            <div class="cfg-field">
+              <label for="api-name">Nombre</label>
+              <input id="api-name" type="text" maxlength="40" placeholder="Ej.: Mi OpenAI">
+            </div>
+            <div class="cfg-field" style="grid-column:1/-1">
+              <label for="api-key">Clave de la API <a id="api-key-link" class="api-link" target="_blank" rel="noopener"></a></label>
+              <div class="acc-pass">
+                <input id="api-key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-…" aria-describedby="api-key-err">
+                <button type="button" class="acc-eye" onclick="toggleEye('api-key', this)" aria-label="Mostrar clave" aria-pressed="false"></button>
+              </div>
+              <small id="api-key-err" class="acc-err" role="alert"></small>
+            </div>
+            <div class="cfg-field" style="grid-column:1/-1">
+              <label for="api-model">Modelo</label>
+              <div class="f-row">
+                <input id="api-model" type="text" list="api-models" spellcheck="false" placeholder="Pulsa «Cargar modelos» o escríbelo" style="flex:1" aria-describedby="api-model-err">
+                <datalist id="api-models"></datalist>
+                <button type="button" class="mini-btn" onclick="loadApiModels(this)">Cargar modelos</button>
+              </div>
+              <small id="api-model-err" class="acc-err" role="alert"></small>
+            </div>
+            <details class="acc-adv" style="grid-column:1/-1">
+              <summary>URL de la API (avanzado)</summary>
+              <input id="api-base" class="themed-input" type="url" spellcheck="false" placeholder="https://…/v1" aria-describedby="api-base-err" style="width:100%">
+              <small id="api-base-err" class="acc-err" role="alert"></small>
+            </details>
+          </div>
+          <div id="api-status" class="acc-status" role="status" aria-live="polite"></div>
+          <div class="sp-footer">
+            <button type="button" class="mini-btn" id="api-cancel" onclick="resetApiForm()">Cancelar</button>
+            <button type="submit" id="api-save" class="qa-btn primary" style="width:auto">Probar y guardar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="card">
+        <div class="card-h"><span>Abrir en la web</span></div>
+        <div class="sp-hint">Copia tu pregunta y abre el asistente oficial en el navegador.</div>
+        <div class="llm-seg">
+          <div id="llm-auto" class="llm-row" hidden></div>
+          <div id="llm-local" class="llm-row" hidden></div>
+          <div id="llm-chatgpt" class="llm-row" onclick="setAiMode('chatgpt')"><span>ChatGPT</span><b>WEB</b></div>
+          <div id="llm-gemini" class="llm-row" onclick="setAiMode('gemini')"><span>Gemini</span><b>WEB</b></div>
+          <div id="llm-claude" class="llm-row" onclick="setAiMode('claude')"><span>Claude</span><b>WEB</b></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-h"><span>Mantenimiento</span></div>
+        <div class="quick-row">
+          <button class="mini-btn" onclick="openModal('optimizer')">Optimizar JARVIS</button>
+          <button class="mini-btn" onclick="openModal('settings')">Ajustes</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -665,22 +734,15 @@
   <!-- BOTTOMBAR -->
   <div class="bottombar">
     <div style="display:flex;align-items:center;gap:12px">
-      <span id="bot-weather" style="color:var(--sub);font-weight:700">Sanlúcar: --°C</span>
-      <span id="bot-engine" style="color:var(--dim)">MOTOR: CUDA · qwen2.5:3b</span>
+      <span id="bot-weather" style="color:var(--sub);font-weight:600">--°C</span>
+      <span id="bot-engine" style="color:var(--dim)"></span>
     </div>
-
-    <div class="cmd-box">
-      <button id="ptt-btn" type="button" class="mini-btn mic-btn" onclick="toggleVoiceCapture()" title="Hablar con el micrófono de tu PC/MacBook">🎙️ Hablar</button>
-      <input id="cmd-input" type="text" placeholder="Pulsa 🎙️ Hablar o escribe tu orden (ej: qué tengo hoy, qué hora es, lee el último correo)..."
-             onkeydown="if(event.key==='Enter') sendCmd()">
-      <button class="mini-btn" onclick="sendCmd()">Enviar</button>
+    <div hidden>
+      <button id="ptt-btn" type="button" onclick="toggleVoiceCapture()"></button>
+      <input id="cmd-input" type="text" onkeydown="if(event.key==='Enter') sendCmd()">
+      <div id="apps-strip"></div>
     </div>
-
-    <div style="display:flex;align-items:center;gap:6px">
-      <div id="apps-strip" style="display:flex;gap:4px;max-width:240px;overflow-x:auto"></div>
-      <button class="mini-btn" onclick="if(api()) api().minimize_to_orb()">Orb</button>
-      <button class="mini-btn" onclick="toggleTheme()" title="Alternar preset rápido">Tema</button>
-    </div>
+    <button class="mini-btn orb-btn" onclick="if(api()) api().minimize_to_orb()" title="Minimizar al orbe">◉ Orb</button>
   </div>
 </div>
 
@@ -1532,6 +1594,7 @@ function switchMainView(name) {
     if (api() && api().get_phone_state) api().get_phone_state();
   }
   if (name === 'games' && api() && api().get_games_and_norton_state) api().get_games_and_norton_state();
+  if (name === 'general' && typeof refreshGeneral === 'function') refreshGeneral();
 }
 
 function openModal(name) {
@@ -1554,7 +1617,7 @@ function updateTelemetry(t) {
   document.getElementById('ov-ram').textContent = t.ram + '%';
   setBar('bar-cpu', t.cpu); setBar('bar-ram', t.ram);
   document.getElementById('ov-up').textContent = t.uptime;
-  document.getElementById('bot-engine').textContent = `MOTOR: ${t.device} · ${t.model} (${t.provider})`;
+  document.getElementById('bot-engine').textContent = t.provider === 'API' ? 'IA: tu API' : `IA: ${t.model} · ${t.device === 'CUDA' ? 'GPU' : t.device}`;
   document.getElementById('at-engine').textContent = `${t.device} · ${t.model}`;
 }
 
@@ -1658,7 +1721,13 @@ function setSpec(arr) {
   const ctx = cv.getContext('2d');
   ctx.clearRect(0, 0, cv.width, cv.height);
   if (!arr || !arr.length) return;
-  ctx.fillStyle = getComputedStyle(document.body).getPropertyValue('--cyan').trim() || '#22d3ee';
+  // Leer estilos calculados en cada frame fuerza un recálculo de estilos: se cachea el color 2 s.
+  const nowMs = Date.now();
+  if (!window.__waveColor || nowMs - (window.__waveColorTs || 0) > 2000) {
+    window.__waveColor = getComputedStyle(document.body).getPropertyValue('--cyan').trim() || '#22d3ee';
+    window.__waveColorTs = nowMs;
+  }
+  ctx.fillStyle = window.__waveColor;
   const w = cv.width / arr.length;
   for (let i = 0; i < arr.length; i++) {
     const h = Math.max(2, arr[i] * cv.height);
@@ -2043,9 +2112,15 @@ function selectProvider(p) {
 }
 
 function highlightProvider(p) {
+  const v = String(p || '').toLowerCase();
   ['auto', 'local', 'chatgpt', 'gemini', 'claude'].forEach(k => {
     const el = document.getElementById('llm-' + k);
-    if (el) el.classList.toggle('selected', k === String(p || '').toLowerCase());
+    if (el) el.classList.toggle('selected', k === v);
+  });
+  document.querySelectorAll('.ai-mode').forEach(b => {
+    const on = b.dataset.mode === v;
+    b.classList.toggle('selected', on);
+    b.setAttribute('aria-checked', String(on));
   });
 }
 

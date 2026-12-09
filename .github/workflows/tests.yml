@@ -37,6 +37,8 @@ jobs:
         run: python tests/test_mail_phone.py
       - name: Actualizador (zip y git pull)
         run: python tests/test_updater.py
+      - name: API de IA propia (servidores falsos)
+        run: python tests/test_ai_api.py
       - name: Instaladores
         run: |
           bash -n install.sh

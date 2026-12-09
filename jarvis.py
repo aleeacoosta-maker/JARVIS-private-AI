@@ -24,6 +24,7 @@ from urllib.request import Request, urlopen
 import numpy as np
 
 import agenda_bridge as agb
+import ai_providers as aip
 import comms_hub as chub
 import document_engine as doceng
 import games_norton as gnor
@@ -37,12 +38,8 @@ import system_optimizer as sysopt
 import updater
 import voice_engine as vox
 
-try:
-    import edge_tts
-    HAS_EDGE_TTS = True
-except ImportError:
-    edge_tts = None  # type: ignore[assignment]
-    HAS_EDGE_TTS = False
+edge_tts = vox.edge_tts          # carga perezosa (ver voice_engine)
+HAS_EDGE_TTS = vox.HAS_EDGE_TTS
 
 try:
     import pygame
@@ -442,6 +439,7 @@ def _is_audio_guarded() -> bool:
 
 
 _session_active = threading.Event()
+_models_ready = threading.Event()
 
 
 def set_voice_state(state: str) -> None:
@@ -492,8 +490,16 @@ def notify_channels_refresh() -> None:
     _enqueue_ui("channels_refresh", None)
 
 
+_js_tls = threading.local()
+
+
 def eval_js(code: str) -> None:
+    """Ejecuta JS en el HUD. Dentro de un lote (js_batch) se acumula y se envía de una vez."""
     if hud_window is None or shutdown.is_set():
+        return
+    batch = getattr(_js_tls, "batch", None)
+    if batch is not None:
+        batch.append(code)
         return
     try:
         hud_window.evaluate_js(code)
@@ -504,6 +510,26 @@ def eval_js(code: str) -> None:
 def call_js_fn(fn_name: str, *args: Any) -> None:
     encoded_args = ", ".join(json.dumps(arg, ensure_ascii=False) for arg in args)
     eval_js(f"if(typeof {fn_name}==='function') {fn_name}({encoded_args});")
+
+
+class js_batch:
+    """Agrupa muchas actualizaciones de la interfaz en UNA sola llamada a evaluate_js.
+    Cada llamada al webview cuesta varios milisegundos; agruparlas hace la interfaz mucho más fluida."""
+
+    def __enter__(self):
+        _js_tls.batch = []
+        return self
+
+    def __exit__(self, *exc):
+        batch = getattr(_js_tls, "batch", None) or []
+        _js_tls.batch = None
+        if batch and hud_window is not None and not shutdown.is_set():
+            script = "".join(f"try{{{code}}}catch(e){{console.error(e)}}\n" for code in batch)
+            try:
+                hud_window.evaluate_js(script)
+            except Exception:
+                pass
+        return False
 
 
 def ensure_shortcuts_dir() -> None:
@@ -732,7 +758,7 @@ SETTINGS_SPEC: dict[str, tuple[str, str, Any, Any, Any]] = {
     "ollama_model": ("OLLAMA_MODEL", "str", None, 80, "qwen2.5:3b"),
     "startup_summary": ("STARTUP_SUMMARY", "bool", None, None, True),
     "keep_game_focus": ("KEEP_GAME_FOCUS", "bool", None, None, True),
-    "ai_provider": ("SELECTED_AI_PROVIDER", "choice", ("auto", "local", "chatgpt", "gemini", "claude"), None, "auto"),
+    "ai_provider": ("SELECTED_AI_PROVIDER", "choice", ("auto", "local", "api", "chatgpt", "gemini", "claude"), None, "auto"),
     # Interfaz (los colores/tipografía los gestiona ThemeCustomizer)
     "hud_brightness": ("HUD_BRIGHTNESS", "float", 0.65, 1.25, 1.0),
     "hud_anim_speed": ("HUD_ANIM_SPEED", "float", 0.3, 2.5, 1.0),
@@ -1444,6 +1470,30 @@ def _init_openwakeword_safe():
         return Model()
 
 
+def _prepare_ollama() -> None:
+    """Arranca/comprueba Ollama y precarga el modelo (en paralelo con Whisper)."""
+    set_boot_stage("ollama", "loading", f"Verificando {OLLAMA_MODEL}...")
+    try:
+        ok_ollama = ollama_boot.ensure(OLLAMA_MODEL, ui_log, ui_status, allow_pull=False)
+    except Exception as exc:
+        ok_ollama = False
+        ui_log(f"Aviso de Ollama: {exc}")
+    if ok_ollama:
+        try:
+            ollama_boot.safe_chat(
+                model=OLLAMA_MODEL,
+                messages=[{"role": "user", "content": "ok"}],
+                think=False,
+                options={"num_predict": 1},
+                keep_alive=KEEP_ALIVE,
+            )
+            set_boot_stage("ollama", "ok", f"{OLLAMA_MODEL} activo")
+        except Exception as exc:
+            set_boot_stage("ollama", "warn", f"Ollama abierto ({exc})")
+    else:
+        set_boot_stage("ollama", "warn", "Modo órdenes locales / Web IA")
+
+
 def load_models() -> None:
     global whisper_model, vad, oww, torch_mod, MIC_IDX, DEVICE, _mobile_token, _backend_mic_running
 
@@ -1522,6 +1572,9 @@ def load_models() -> None:
             set_boot_stage("vad", "warn", "Modo Micrófono Web / Texto")
 
     # 3. Cargar Faster-Whisper de forma independiente (GPU -> CPU small -> CPU base)
+    ollama_thread = threading.Thread(target=_prepare_ollama, daemon=True)
+    ollama_thread.start()  # en paralelo con Whisper
+
     set_boot_stage("whisper", "loading", "Cargando Whisper...")
     try:
         from faster_whisper import WhisperModel
@@ -1556,22 +1609,7 @@ def load_models() -> None:
         except Exception as exc:
             ui_log(f"Aviso de salida de audio (mixer): {exc}")
 
-    set_boot_stage("ollama", "loading", f"Verificando {OLLAMA_MODEL}...")
-    ok_ollama = ollama_boot.ensure(OLLAMA_MODEL, ui_log, ui_status, allow_pull=False)
-    if ok_ollama:
-        try:
-            ollama_boot.safe_chat(
-                model=OLLAMA_MODEL,
-                messages=[{"role": "user", "content": "ok"}],
-                think=False,
-                options={"num_predict": 1},
-                keep_alive=KEEP_ALIVE,
-            )
-            set_boot_stage("ollama", "ok", f"{OLLAMA_MODEL} activo")
-        except Exception as exc:
-            set_boot_stage("ollama", "warn", f"Ollama abierto ({exc})")
-    else:
-        set_boot_stage("ollama", "warn", "Modo órdenes locales / Web IA")
+    ollama_thread.join(timeout=90)
 
     _backend_mic_running = bool(mic_hw_ok and vad is not None and whisper_model is not None)
     _enqueue_ui(
@@ -1582,7 +1620,9 @@ def load_models() -> None:
             "active_backend": _backend_mic_running,
         },
     )
+    _models_ready.set()
     _enqueue_ui("boot_ready", True)
+    push_modules_status()
 
     if _backend_mic_running:
         ui_status(f'STANDBY · DI "{WAKE_PHRASE.upper()}" O PULSA 🎙️')
@@ -2712,8 +2752,61 @@ def execute_tool_call(tool_call: Any) -> str:
     return "No se ha podido completar la acción."
 
 
+# --------------------------------------------------------------------------- #
+# APIs de IA propias (pestaña General › Modelo de IA)
+# --------------------------------------------------------------------------- #
+def ai_api_profiles() -> list[dict[str, Any]]:
+    cfg = agb.read_config()
+    items = cfg.get("ai_apis") if isinstance(cfg.get("ai_apis"), list) else []
+    return [aip.normalize_profile(x) for x in items if isinstance(x, dict)]
+
+
+def ai_api_active() -> dict[str, Any] | None:
+    active = str(agb.read_config().get("ai_api_active") or "")
+    profiles = ai_api_profiles()
+    return next((p for p in profiles if p["id"] == active), profiles[0] if profiles else None)
+
+
+def ai_api_state() -> dict[str, Any]:
+    active = ai_api_active()
+    return {
+        "provider": SELECTED_AI_PROVIDER,
+        "local_model": OLLAMA_MODEL,
+        "active": active["id"] if active else "",
+        "profiles": [{**p, "has_key": agb.has_secret("api_key_" + p["id"])} for p in ai_api_profiles()],
+        "presets": {k: {kk: v[kk] for kk in ("label", "base_url", "key_url", "needs_key")} for k, v in aip.PRESETS.items()},
+    }
+
+
+def _ask_api(user_text: str) -> str | None:
+    """Respuesta con la API activa. None si no hay API o falla (se usa la IA local)."""
+    prof = ai_api_active()
+    if prof is None:
+        return None
+    key = agb.get_secret("api_key_" + prof["id"], "")
+    try:
+        history_mem.window_messages = HISTORY_LIMIT
+        history_mem.idle_reset_sec = MEMORY_IDLE_MIN * 60
+        answer = aip.chat(prof, key, history_mem.build_messages(build_system_prompt(), user_text),
+                          max_tokens=MAX_TOKENS, temperature=LLM_TEMPERATURE)
+    except aip.ProviderError as exc:
+        ui_log(f"API {prof['name']}: {exc}")
+        return None
+    except Exception as exc:
+        ui_log(f"API {prof['name']}: error inesperado ({exc})")
+        return None
+    answer = clean_model_text(answer) or "No he podido responder a eso."
+    history_mem.add_turn(user_text, answer)
+    return answer
+
+
 def ask_llm(user_text: str) -> str:
-    route = magent.classify_task_route(user_text, SELECTED_AI_PROVIDER)
+    if SELECTED_AI_PROVIDER == "api":
+        answer = _ask_api(user_text)
+        if answer is not None:
+            return answer
+        ui_log("La API no ha respondido: uso la IA local.")
+    route = magent.classify_task_route(user_text, "local" if SELECTED_AI_PROVIDER == "api" else SELECTED_AI_PROVIDER)
     if route["provider"] in ("chatgpt", "gemini", "claude") and SELECTED_AI_PROVIDER != "local":
         _copy_text_to_clipboard(user_text)
         _open_url_in_chrome(AI_WEB_URLS[route["provider"]], keep_focus=True)
@@ -2943,7 +3036,11 @@ def modules_status() -> list[dict[str, Any]]:
         ai_ok = bool(ollama_boot.is_running())
     except Exception:
         ai_ok = False
-    out.append({"id": "ai", "label": "IA local (Ollama)", "state": "on" if ai_ok else "off", "detail": "Activa" if ai_ok else "Apagada"})
+    prof = ai_api_active() if SELECTED_AI_PROVIDER == "api" else None
+    if prof is not None:
+        out.append({"id": "ai", "label": "IA", "state": "on", "detail": f"API · {prof['name']}"})
+    else:
+        out.append({"id": "ai", "label": "IA local (Ollama)", "state": "on" if ai_ok else "off", "detail": "Activa" if ai_ok else "Apagada"})
     # Juegos
     try:
         g = gnor.detect_game_platforms()
@@ -3517,6 +3614,63 @@ class HudApi:
     def app_version(self) -> str:
         return updater.local_version()
 
+    # ------------------------------------------------------------------ #
+    # APIs de IA
+    # ------------------------------------------------------------------ #
+    def get_ai_state(self) -> dict[str, Any]:
+        return ai_api_state()
+
+    def list_api_models(self, data: dict[str, Any], api_key: str = "") -> dict[str, Any]:
+        prof = aip.normalize_profile(data or {})
+        key = api_key or agb.get_secret("api_key_" + prof["id"], "")
+        try:
+            return {"ok": True, "models": aip.list_models(prof, key)}
+        except aip.ProviderError as exc:
+            return {"ok": False, "field": exc.field, "message": str(exc)}
+
+    def save_ai_api(self, data: dict[str, Any], api_key: str = "", verify: bool = True) -> dict[str, Any]:
+        prof = aip.normalize_profile(data or {})
+        key = api_key or agb.get_secret("api_key_" + prof["id"], "")
+        try:
+            aip.validate_profile(prof, key)
+            reply = aip.test(prof, key) if verify else ""
+        except aip.ProviderError as exc:
+            return {"ok": False, "field": exc.field, "message": str(exc), "state": ai_api_state()}
+        profiles = [p for p in ai_api_profiles() if p["id"] != prof["id"]] + [prof]
+        agb.update_config({"ai_apis": profiles, "ai_api_active": prof["id"]})
+        if api_key:
+            agb.set_secret("api_key_" + prof["id"], api_key)
+        apply_setting("ai_provider", "api")
+        save_user_config()
+        ui_log(f"API de IA activa: {prof['name']} · {prof['model']}")
+        push_modules_status()
+        msg = f"Conectado con {prof['name']} ({prof['model']})." + (f" Respuesta de prueba: «{reply[:40]}»" if reply else "")
+        return {"ok": True, "message": msg, "state": ai_api_state()}
+
+    def set_active_ai_api(self, api_id: str) -> dict[str, Any]:
+        if any(p["id"] == api_id for p in ai_api_profiles()):
+            agb.update_config({"ai_api_active": api_id})
+            apply_setting("ai_provider", "api")
+            save_user_config()
+            push_modules_status()
+        return ai_api_state()
+
+    def delete_ai_api(self, api_id: str) -> dict[str, Any]:
+        profiles = [p for p in ai_api_profiles() if p["id"] != api_id]
+        agb.update_config({"ai_apis": profiles})
+        agb.delete_secret("api_key_" + api_id)
+        if SELECTED_AI_PROVIDER == "api" and not profiles:
+            apply_setting("ai_provider", "local")
+            save_user_config()
+        push_modules_status()
+        return ai_api_state()
+
+    def set_ai_provider_mode(self, provider: str) -> dict[str, Any]:
+        apply_setting("ai_provider", provider)
+        save_user_config()
+        push_modules_status()
+        return ai_api_state()
+
     def get_modules_status(self) -> list[dict[str, Any]]:
         return modules_status()
 
@@ -3916,88 +4070,112 @@ _UI_DISPATCH: dict[str, str] = {
 
 def _ui_pump_loop() -> None:
     last_sys = 0.0
+    last_rt = 0.0
     while not shutdown.is_set():
-        now_ts = time.time()
-        if now_ts - last_sys >= 1.5:
-            last_sys = now_ts
-            cpu_p, ram_p = 0, 0
-            if HAS_PSUTIL:
-                try:
-                    cpu_p = int(psutil.cpu_percent(interval=None))
-                    ram_p = int(psutil.virtual_memory().percent)
-                except Exception:
-                    pass
-            call_js_fn(
-                "updateTelemetry",
-                {
-                    "cpu": cpu_p,
-                    "ram": ram_p,
-                    "uptime": _format_uptime(now_ts - _boot_ts),
-                    "device": DEVICE.upper(),
-                    "model": OLLAMA_MODEL,
-                    "provider": SELECTED_AI_PROVIDER.upper(),
-                },
-            )
+        tick_start = time.time()
+        with js_batch():
+            last_sys, last_rt = _ui_pump_tick(last_sys, last_rt)
+        # ~20 ciclos por segundo como máximo, sin acumular retraso.
+        time.sleep(max(0.01, 0.05 - (time.time() - tick_start)))
 
-        with _rt_lock:
+
+def _ui_pump_tick(last_sys: float, last_rt: float) -> tuple[float, float]:
+    now_ts = time.time()
+    if now_ts - last_sys >= 1.5:
+        last_sys = now_ts
+        cpu_p, ram_p = 0, 0
+        if HAS_PSUTIL:
+            try:
+                cpu_p = int(psutil.cpu_percent(interval=None))
+                ram_p = int(psutil.virtual_memory().percent)
+            except Exception:
+                pass
+        call_js_fn(
+            "updateTelemetry",
+            {
+                "cpu": cpu_p,
+                "ram": ram_p,
+                "uptime": _format_uptime(now_ts - _boot_ts),
+                "device": DEVICE.upper(),
+                "model": OLLAMA_MODEL,
+                "provider": SELECTED_AI_PROVIDER.upper(),
+            },
+        )
+
+    hud_hidden = hx.orb_visible() if hasattr(hx, "orb_visible") else False
+    rt_due = (now_ts - last_rt) >= 0.066  # ~15 fps para nivel, espectro y arco
+    if rt_due:
+        last_rt = now_ts
+    with _rt_lock:
+        if not rt_due:
+            lvl = spc = scr = None
+        else:
             lvl = _latest_rt["level"]
             spc = _latest_rt["spec"]
             scr = _latest_rt["score"]
             _latest_rt["level"] = None
             _latest_rt["spec"] = None
             _latest_rt["score"] = None
-
+    if hud_hidden:
+        # HUD minimizado: solo el orbe recibe la animación.
         if lvl is not None:
-            call_js_fn("setLevel", float(lvl))
             hx.send_orb_fn("setLevel", float(lvl))
         if spc is not None:
-            call_js_fn("setSpec", spc)
             hx.send_orb_fn("setSpec", spc)
-        if scr is not None:
-            call_js_fn("setScore", float(scr))
-            hx.send_orb_fn("setScore", float(scr))
+        lvl = spc = None
 
-        processed = 0
-        while not ui_queue.empty() and not shutdown.is_set() and processed < 40:
-            try:
-                kind, payload = ui_queue.get_nowait()
-            except queue.Empty:
-                break
-            processed += 1
+    if lvl is not None:
+        call_js_fn("setLevel", float(lvl))
+        hx.send_orb_fn("setLevel", float(lvl))
+    if spc is not None:
+        call_js_fn("setSpec", spc)
+        hx.send_orb_fn("setSpec", spc)
+    if scr is not None:
+        call_js_fn("setScore", float(scr))
+        hx.send_orb_fn("setScore", float(scr))
 
-            if kind in _UI_DISPATCH:
-                call_js_fn(_UI_DISPATCH[kind], payload)
-            elif kind == "step":
-                step_k, step_s, step_d = payload
-                call_js_fn("updatePipelineStep", step_k, step_s, step_d)
-                hx.send_orb_fn("updateStep", step_k, step_s)
-            elif kind == "wake":
-                call_js_fn("onWakeDetected")
-                hx.send_orb_fn("onWake")
-            elif kind == "boot_ready":
-                eval_js("if(typeof finishBootSequence==='function') finishBootSequence();")
-            elif kind == "mute_sync":
-                call_js_fn("applyMuteState", bool(payload))
-                hx.send_orb_fn("applyMuteState", bool(payload))
-            elif kind == "weather":
-                t_val = payload.get("temp_c")
-                if t_val is not None:
-                    call_js_fn(
-                        "setWeather",
-                        {
-                            "temp": f"{t_val:.1f}".replace(".", ",") + "°C",
-                            "desc": payload.get("desc", ""),
-                            "city": WEATHER_CITY_LABEL.split(",")[0].split(" de ")[0].strip() or WEATHER_CITY_LABEL,
-                        },
-                    )
-            elif kind == "agenda_refresh":
-                call_js_fn("renderAgenda", _agenda_payload())
-            elif kind == "channels_refresh":
-                call_js_fn("renderChannels", list_saved_channels())
-            elif kind in hx.JS_KINDS:
-                call_js_fn(hx.JS_KINDS[kind], payload)
+    processed = 0
+    while not ui_queue.empty() and not shutdown.is_set() and processed < 40:
+        try:
+            kind, payload = ui_queue.get_nowait()
+        except queue.Empty:
+            break
+        processed += 1
 
-        time.sleep(0.05)
+        if kind in _UI_DISPATCH:
+            call_js_fn(_UI_DISPATCH[kind], payload)
+        elif kind == "step":
+            step_k, step_s, step_d = payload
+            call_js_fn("updatePipelineStep", step_k, step_s, step_d)
+            hx.send_orb_fn("updateStep", step_k, step_s)
+        elif kind == "wake":
+            call_js_fn("onWakeDetected")
+            hx.send_orb_fn("onWake")
+        elif kind == "boot_ready":
+            eval_js("if(typeof finishBootSequence==='function') finishBootSequence();")
+            call_js_fn("setVoiceState", "idle")
+        elif kind == "mute_sync":
+            call_js_fn("applyMuteState", bool(payload))
+            hx.send_orb_fn("applyMuteState", bool(payload))
+        elif kind == "weather":
+            t_val = payload.get("temp_c")
+            if t_val is not None:
+                call_js_fn(
+                    "setWeather",
+                    {
+                        "temp": f"{t_val:.1f}".replace(".", ",") + "°C",
+                        "desc": payload.get("desc", ""),
+                        "city": WEATHER_CITY_LABEL.split(",")[0].split(" de ")[0].strip() or WEATHER_CITY_LABEL,
+                    },
+                )
+        elif kind == "agenda_refresh":
+            call_js_fn("renderAgenda", _agenda_payload())
+        elif kind == "channels_refresh":
+            call_js_fn("renderChannels", list_saved_channels())
+        elif kind in hx.JS_KINDS:
+            call_js_fn(hx.JS_KINDS[kind], payload)
+
+    return last_sys, last_rt
 
 
 def background_start() -> None:
@@ -4014,6 +4192,27 @@ def background_start() -> None:
 
 
 def _on_hud_loaded() -> None:
+    with js_batch():
+        _on_hud_loaded_inner()
+    threading.Thread(target=_push_hud_secondary, daemon=True).start()
+
+
+def _push_hud_secondary() -> None:
+    """Datos que tardan más (micrófonos, módulos, actualizaciones): después de mostrar la interfaz."""
+    with js_batch():
+        call_js_fn(
+            "renderMicList",
+            {"devices": list_input_microphones(), "selected": MIC_NAME, "active_backend": _backend_mic_running},
+        )
+        call_js_fn("renderModules", modules_status())
+    threading.Thread(target=_startup_update_check, daemon=True).start()
+
+
+def _on_hud_loaded_inner() -> None:
+    # La interfaz se muestra YA; la voz termina de cargar en segundo plano.
+    eval_js("if(typeof finishBootSequence==='function') finishBootSequence();")
+    if not _models_ready.is_set():
+        call_js_fn("setVoiceState", "loading")
     call_js_fn(
         "initHudState",
         {
@@ -4032,17 +4231,7 @@ def _on_hud_loaded() -> None:
             "ui_customization": UI_CUSTOMIZATION,
         },
     )
-    call_js_fn(
-        "renderMicList",
-        {
-            "devices": list_input_microphones(),
-            "selected": MIC_NAME,
-            "active_backend": _backend_mic_running,
-        },
-    )
     call_js_fn("renderSettingsState", settings_snapshot())
-    threading.Thread(target=push_modules_status, daemon=True).start()
-    threading.Thread(target=_startup_update_check, daemon=True).start()
     call_js_fn("renderAgenda", _agenda_payload())
     call_js_fn("renderChannels", list_saved_channels())
     call_js_fn("renderAccountsConfig", get_accounts_config())
@@ -4088,7 +4277,7 @@ def _cleanup_resources() -> None:
 
 def main() -> None:
     global hud_window
-    create_safety_backups()
+    threading.Thread(target=create_safety_backups, daemon=True).start()
     load_user_config()
     ensure_shortcuts_dir()
     agb.load_agenda_unified()

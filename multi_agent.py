@@ -27,6 +27,8 @@ def _extract_content(response: Any) -> str:
 def classify_task_route(prompt: str, forced_provider: str = "auto") -> dict[str, Any]:
     """Decide qué proveedor/modelo usar según la complejidad y tipo de tarea."""
     fp = (forced_provider or "auto").lower().strip()
+    if fp == "api":
+        fp = "local"
     if fp in ("chatgpt", "gemini", "claude", "local"):
         return {
             "provider": fp,
