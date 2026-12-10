@@ -2,6 +2,11 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [versionado semántico](https://semver.org/lang/es/).
 
+## [3.2.3] — 2026-12-10
+
+### Cambiado
+- El repositorio ahora está en **aleeacoosta-maker/JARVIS-private-AI**: enlaces, instalador y actualizador apuntan a la dirección nueva (las antiguas siguen redirigiendo).
+
 ## [3.2.2] — 2026-12-09
 
 ### Corregido

@@ -18,7 +18,7 @@ import urllib.request
 from typing import Any
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-REPO = os.environ.get("JARVIS_REPO", "alejandroacostaortega1-maker/JARVIS-private-AI")
+REPO = os.environ.get("JARVIS_REPO", "aleeacoosta-maker/JARVIS-private-AI")
 RAW = f"https://raw.githubusercontent.com/{REPO}/HEAD"
 ZIP_URL = f"https://github.com/{REPO}/archive/HEAD.zip"
 UA = {"User-Agent": "Private-assist-Jarvis-updater"}

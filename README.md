@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/alejandroacostaortega1-maker/JARVIS-private-AI/actions/workflows/tests.yml"><img src="https://github.com/alejandroacostaortega1-maker/JARVIS-private-AI/actions/workflows/tests.yml/badge.svg" alt="Pruebas"></a>
+  <a href="https://github.com/aleeacoosta-maker/JARVIS-private-AI/actions/workflows/tests.yml"><img src="https://github.com/aleeacoosta-maker/JARVIS-private-AI/actions/workflows/tests.yml/badge.svg" alt="Pruebas"></a>
   <img src="https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12-3776AB?logo=python&logoColor=white" alt="Python 3.10–3.12">
   <img src="https://img.shields.io/badge/plataformas-macOS%20%7C%20Windows%20%7C%20Linux-0e7490" alt="macOS, Windows y Linux">
   <img src="https://img.shields.io/badge/IA-100%25%20local%20(Ollama)-22d3ee" alt="IA local con Ollama">
@@ -35,7 +35,7 @@
 Abre **Terminal** y pega:
 
 ```bash
-git clone https://github.com/alejandroacostaortega1-maker/JARVIS-private-AI.git ~/JARVIS
+git clone https://github.com/aleeacoosta-maker/JARVIS-private-AI.git ~/JARVIS
 cd ~/JARVIS && bash install.sh
 ```
 
@@ -56,7 +56,7 @@ winget install -e --id Git.Git
 Cierra y vuelve a abrir PowerShell, y pega:
 
 ```powershell
-git clone https://github.com/alejandroacostaortega1-maker/JARVIS-private-AI.git "$HOME\JARVIS"
+git clone https://github.com/aleeacoosta-maker/JARVIS-private-AI.git "$HOME\JARVIS"
 cd "$HOME\JARVIS"; powershell -ExecutionPolicy Bypass -File install.ps1
 ```
 
@@ -68,7 +68,7 @@ JARVIS te avisará de cada versión nueva y se actualizará con un clic.
 
 ```bash
 sudo apt install git python3.12 python3.12-venv libportaudio2   # o el equivalente de tu distro
-git clone https://github.com/alejandroacostaortega1-maker/JARVIS-private-AI.git ~/JARVIS
+git clone https://github.com/aleeacoosta-maker/JARVIS-private-AI.git ~/JARVIS
 cd ~/JARVIS && bash install.sh
 ```
 
@@ -77,11 +77,11 @@ cd ~/JARVIS && bash install.sh
 
 ```bash
 # macOS / Linux
-curl -fsSL https://raw.githubusercontent.com/alejandroacostaortega1-maker/JARVIS-private-AI/HEAD/instalar_jarvis.py | python3 -
+curl -fsSL https://raw.githubusercontent.com/aleeacoosta-maker/JARVIS-private-AI/HEAD/instalar_jarvis.py | python3 -
 ```
 ```powershell
 # Windows (requiere Python)
-python -c "import urllib.request as u;exec(u.urlopen('https://raw.githubusercontent.com/alejandroacostaortega1-maker/JARVIS-private-AI/HEAD/instalar_jarvis.py').read())"
+python -c "import urllib.request as u;exec(u.urlopen('https://raw.githubusercontent.com/aleeacoosta-maker/JARVIS-private-AI/HEAD/instalar_jarvis.py').read())"
 ```
 Opciones: `bash install.sh --no-model` · `install.ps1 -NoModel` · `bash install.sh --check` (solo comprueba).
 Ejecutable de Windows: `.venv\Scripts\python -m pip install pyinstaller` y `.venv\Scripts\python -m PyInstaller --noconfirm --clean jarvis.spec`.
@@ -158,7 +158,7 @@ Todo se configura desde la app. Si lo prefieres, también puedes usar variables 
 | Ollama no responde | `ollama serve` y `ollama pull qwen2.5:3b`. |
 | «Desarrollador no identificado» en macOS | Clic derecho sobre JARVIS.app › **Abrir** (solo la primera vez). |
 
-Registros: `~/Library/Logs/JARVIS.log` (macOS). Si nada de esto lo arregla, [abre una incidencia](https://github.com/alejandroacostaortega1-maker/JARVIS-private-AI/issues/new/choose).
+Registros: `~/Library/Logs/JARVIS.log` (macOS). Si nada de esto lo arregla, [abre una incidencia](https://github.com/aleeacoosta-maker/JARVIS-private-AI/issues/new/choose).
 
 ---
 
