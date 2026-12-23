@@ -624,7 +624,7 @@
           <button class="mini-btn" onclick="openModal('mail')">Cuenta de correo</button>
         </div>
       </div>
-      <div id="mail-status" style="font-size:var(--fs-xs);color:var(--sub)">Pulsa «Actualizar correo» o configura tu cuenta en «Cuenta de correo».</div>
+      <div id="mail-inbox-status" style="font-size:var(--fs-xs);color:var(--sub)">Pulsa «Actualizar correo» o configura tu cuenta en «Cuenta de correo».</div>
       <div style="display:grid;grid-template-columns:250px 1fr;gap:8px;flex:1;min-height:0">
         <div id="mail-list" class="scroll-y"></div>
         <div style="display:flex;flex-direction:column;gap:6px;min-height:0">
@@ -2274,7 +2274,7 @@ function onMailSentResult(res) {
 }
 
 function renderMailList(res) {
-  const st = document.getElementById('mail-status');
+  const st = document.getElementById('mail-inbox-status');
   const box = document.getElementById('mail-list');
   const badge = document.getElementById('st-mail');
   if (!res || !res.ok) {

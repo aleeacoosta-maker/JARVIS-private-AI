@@ -1,11 +1,11 @@
 """Prueba de interfaz (Playwright) con el backend real en modo sandbox y el Moodle falso."""
-import json, os, sys
+import json, os, re, sys, tempfile
 sys.argv = [sys.argv[0]]
 import test_moodle as tm  # arranca sandbox + servidor Moodle falso
 import test_mail_phone  # noqa: F401  (parchea IMAP/SMTP falsos)
 from playwright.sync_api import sync_playwright
 
-SHOTS = os.environ.get("SHOTS", "/tmp")
+SHOTS = os.environ.get("SHOTS") or tempfile.gettempdir()
 api = tm.api
 def py_call(name, args_json):
     fn = getattr(api, name, None)
@@ -17,6 +17,10 @@ SHIM = "window.pywebview={api:new Proxy({},{get:(t,n)=>(...a)=>window.__py_call(
 errs, results = [], []
 def check(n, c):
     results.append(c); print(("PASS " if c else "FAIL ") + n)
+
+html = open(os.path.join(tm.sandbox.ROOT, "hud.html"), encoding="utf-8").read()
+ids = re.findall(r'\sid="([^"]+)"', html)
+check("sin id repetidos en hud.html", len(ids) == len(set(ids)))
 
 with sync_playwright() as p:
     b = p.chromium.launch(); pg = b.new_page(viewport={"width": 1280, "height": 860})

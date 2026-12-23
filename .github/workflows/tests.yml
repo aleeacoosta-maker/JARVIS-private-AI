@@ -58,6 +58,8 @@ jobs:
           [void][System.Management.Automation.Language.Parser]::ParseFile("$PWD\install.ps1",[ref]$t,[ref]$e)
           if ($e.Count) { $e; exit 1 }
           powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1 -Check
+      - name: Actualizador en Windows
+        run: python tests/test_updater.py
 
   macos-app:
     runs-on: macos-latest

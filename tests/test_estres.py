@@ -17,6 +17,7 @@ Ejecuta:  python tests/test_estres.py           (todas)
 import json
 import os
 import sys
+import tempfile
 import threading
 import time
 import traceback
@@ -651,7 +652,7 @@ def t10_interfaz(agenda_payload):
         for _ in range(30):
             pg.evaluate("()=>{ openModal('settings'); closeModals(); }")
         check("abrir/cerrar Ajustes 30 veces sin errores", not errs, errs[:2])
-        pg.screenshot(path=os.environ.get("SHOT", "/tmp/estres_final.png"))
+        pg.screenshot(path=os.environ.get("SHOT") or os.path.join(tempfile.gettempdir(), "estres_final.png"))
         b.close()
     for p in api.get_ai_state()["profiles"]:
         api.delete_ai_api(p["id"])
@@ -700,5 +701,5 @@ if __name__ == "__main__":
         by[n][0 if ok else 1] += 1
     for n in sorted(by):
         print(f"  Prueba {n}: {by[n][0]} OK, {by[n][1]} fallos")
-    json.dump(RESULTS, open(os.environ.get("RES", "/tmp/estres.json"), "w"), ensure_ascii=False, indent=1)
+    json.dump(RESULTS, open(os.environ.get("RES") or os.path.join(tempfile.gettempdir(), "estres.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     sys.exit(1 if bad else 0)

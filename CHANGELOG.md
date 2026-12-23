@@ -2,6 +2,13 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [versionado semántico](https://semver.org/lang/es/).
 
+## [3.2.4] — 2026-12-24
+
+### Corregido
+- Cuenta de correo: el resultado de «Probar y guardar» vuelve a salir en el formulario. Se escribía en la bandeja de entrada, que quedaba detrás.
+- Windows: después de actualizarse, JARVIS vuelve a abrirse aunque su carpeta tenga espacios en la ruta.
+- Windows: las pruebas del actualizador y de estrés ya no fallan por la codificación de los archivos.
+
 ## [3.2.3] — 2026-12-10
 
 ### Cambiado
