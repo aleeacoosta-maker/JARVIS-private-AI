@@ -79,7 +79,7 @@ def _hash(path: str) -> str:
 def _pip_install(log) -> bool:
     req = os.path.join(BASE_DIR, "requirements.txt")
     log("Instalando dependencias nuevas…")
-    res = subprocess.run([sys.executable, "-m", "pip", "install", "-q", "-r", req], capture_output=True, text=True)
+    res = subprocess.run([sys.executable, "-m", "pip", "install", "-q", "-r", req], capture_output=True, text=True, errors="replace")
     if res.returncode != 0:
         log((res.stderr or res.stdout or "")[-400:])
     return res.returncode == 0
@@ -94,7 +94,7 @@ def apply_update(log=print) -> dict[str, Any]:
     git_dir = os.path.join(BASE_DIR, ".git")
     if os.path.isdir(git_dir) and shutil.which("git"):
         log("Actualizando con git pull…")
-        res = subprocess.run(["git", "-C", BASE_DIR, "pull", "--ff-only"], capture_output=True, text=True)
+        res = subprocess.run(["git", "-C", BASE_DIR, "pull", "--ff-only"], capture_output=True, encoding="utf-8", errors="replace")
         if res.returncode != 0:
             detail = (res.stderr or res.stdout).strip().splitlines()[-1:] or [""]
             return {"ok": False, "message": "No se pudo actualizar con git (¿has modificado archivos del código?): " + detail[0]}
@@ -125,4 +125,10 @@ def apply_update(log=print) -> dict[str, Any]:
 def restart_app() -> None:
     """Reinicia el proceso actual con la versión nueva."""
     os.chdir(BASE_DIR)
-    os.execv(sys.executable, [sys.executable, os.path.join(BASE_DIR, "jarvis.py"), *sys.argv[1:]])
+    cmd = [sys.executable, os.path.join(BASE_DIR, "jarvis.py"), *sys.argv[1:]]
+    if sys.platform == "win32":
+        # En Windows os.execv no entrecomilla los argumentos: una carpeta con espacios
+        # (C:\Users\Ana López\JARVIS) llegaría partida y JARVIS no volvería a abrirse.
+        subprocess.Popen(cmd, cwd=BASE_DIR)
+        os._exit(0)
+    os.execv(sys.executable, cmd)
